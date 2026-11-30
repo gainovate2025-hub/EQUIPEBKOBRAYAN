@@ -116,24 +116,96 @@ export async function updateLogin(userId, { username, password } = {}) {
 // Function (o navegador não consegue chamar o site de consulta direto —
 // veja supabase/functions/consulta-operadora). numero: DDD + número, só
 // dígitos. Devolve { operadora, operadoraBruta, portado }.
-export async function consultarOperadora(numero) {
+// Mais rápida (30/11/2026, pedido do Will: "a consulta de número fica lenta
+// depois de umas 3 consultas"):
+//  - Número já consultado volta na hora, sem ir no servidor (guardado neste
+//    computador por 7 dias; o mesmo número consultado 2x ao mesmo tempo
+//    vira 1 consulta só).
+//  - Consulta que passa de 6 s é cortada e tentada de novo 1 vez, em vez
+//    de deixar a tela esperando.
+const CHAVE_CACHE_OPERADORA = 'cache_operadora_v1'
+const VALIDADE_CACHE_OPERADORA = 7 * 24 * 60 * 60 * 1000
+const consultasOperadoraEmAndamento = new Map()
+
+function lerCacheOperadora() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_CACHE_OPERADORA) || '{}') } catch { return {} }
+}
+
+function guardarCacheOperadora(numero, resultado) {
+  try {
+    const cache = lerCacheOperadora()
+    const agora = Date.now()
+    for (const [n, item] of Object.entries(cache)) {
+      if (agora - item.t > VALIDADE_CACHE_OPERADORA) delete cache[n]
+    }
+    cache[numero] = { t: agora, r: resultado }
+    localStorage.setItem(CHAVE_CACHE_OPERADORA, JSON.stringify(cache))
+  } catch { /* sem espaço ou bloqueado: só não guarda */ }
+}
+
+export function consultarOperadora(numero) {
+  const item = lerCacheOperadora()[numero]
+  if (item && Date.now() - item.t < VALIDADE_CACHE_OPERADORA && item.r?.operadora) {
+    return Promise.resolve(item.r)
+  }
+  if (consultasOperadoraEmAndamento.has(numero)) return consultasOperadoraEmAndamento.get(numero)
+  const promessa = (async () => {
+    let ultimoErro
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+      try {
+        const r = await consultarOperadoraNoServidor(numero, 6000)
+        if (r.operadora) guardarCacheOperadora(numero, r)
+        return r
+      } catch (err) {
+        ultimoErro = err
+        if (!err.demorou) throw err // erro de verdade: não adianta repetir
+      }
+    }
+    throw new Error(ultimoErro?.message || 'Falha ao consultar operadora.')
+  })().finally(() => consultasOperadoraEmAndamento.delete(numero))
+  consultasOperadoraEmAndamento.set(numero, promessa)
+  return promessa
+}
+
+async function consultarOperadoraNoServidor(numero, limiteMs) {
   const { data: sessionData } = await supabase.auth.getSession()
   const accessToken = sessionData?.session?.access_token
   if (!accessToken) throw new Error('Sessão expirada, faça login novamente.')
 
-  const res = await fetch(
-    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/consulta-operadora`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ numero }),
+  const controle = new AbortController()
+  const relogio = setTimeout(() => controle.abort(), limiteMs)
+  let res
+  try {
+    res = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/consulta-operadora`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ numero }),
+        signal: controle.signal,
+      }
+    )
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const e = new Error('A consulta da operadora demorou demais. Tente de novo.')
+      e.demorou = true
+      throw e
     }
-  )
+    throw err
+  } finally {
+    clearTimeout(relogio)
+  }
   const body = await res.json().catch(() => ({}))
+  if (res.status >= 500) {
+    // site de consulta fora do ar ou lento: vale tentar de novo
+    const e = new Error(body.error || 'Falha ao consultar operadora.')
+    e.demorou = true
+    throw e
+  }
   if (res.status === 401) {
     // Sessão encerrada no servidor (ex: senha trocada): manda pro login.
     if (await encerrarSeSessaoMorta()) throw new Error('Sua sessão expirou. Entre de novo.')
