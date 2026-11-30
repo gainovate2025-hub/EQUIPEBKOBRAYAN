@@ -63,7 +63,7 @@ export default function BkoCustCode() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">Envie o CustCode e o protocolo da fatura em contestação. O mesmo CustCode não pode ser mandado duas vezes. Depois de alguns dias o supervisor confirma se saiu.</p>
+      <p className="text-sm text-muted">Envie o CustCode e o protocolo da fatura em contestação. Cada envio conta pelo protocolo: o mesmo CustCode pode ir mais de uma vez, mas o mesmo protocolo não. Depois de alguns dias o supervisor confirma se saiu.</p>
 
       <Secao titulo="Enviar CustCode">
         <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
