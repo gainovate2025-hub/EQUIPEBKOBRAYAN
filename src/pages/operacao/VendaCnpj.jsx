@@ -370,6 +370,25 @@ function linhasComCpfRepetido(linhas) {
   return repetidas
 }
 
+// 30/11/2026 (Brayan): número de telefone não pode ir no campo CPF. Junta
+// todos os telefones da ficha (cliente, empresa e linhas), com e sem o 9,
+// e o CPF não pode ser igual a nenhum deles.
+function telefonesDaFicha(lista) {
+  const tels = new Set()
+  lista.forEach((t) => {
+    const d = soDigitos(t)
+    if (d.length < 10) return
+    tels.add(d)
+    tels.add(comNoveDigito(d))
+  })
+  return tels
+}
+
+function cpfEhTelefone(cpf, tels) {
+  const d = soDigitos(cpf)
+  return d.length === 11 && tels.has(d)
+}
+
 // Número de portabilidade repetido entre as linhas (pedido do Brayan em
 // 11/11/2026): duas linhas não podem portar o mesmo número. Compara com o
 // 9 na frente, pra "11 9999-0000" e "11 99999-0000" contarem como iguais.
@@ -505,7 +524,7 @@ function DadoEmpresa({ label, valor }) {
 // cartão. Na portabilidade, a 2ª fileira tem titular PF/PJ, CPF/CNPJ e
 // nome/razão social (áudios do Will, 19/11/2026). Sem DDD e sem "Plano de
 // voz ilimitado".
-function LinhaVendida({ numeroDaLinha, linha, atualizar, consultar, remover, podeRemover, repeteLinha, cpfRepeteLinha }) {
+function LinhaVendida({ numeroDaLinha, linha, atualizar, consultar, remover, podeRemover, repeteLinha, cpfRepeteLinha, cpfTelefone }) {
   function set(campo, valor) {
     atualizar(linha.id, { [campo]: valor })
   }
@@ -667,6 +686,11 @@ function LinhaVendida({ numeroDaLinha, linha, atualizar, consultar, remover, pod
               {!pj && soDigitos(linha.titularCpf).length === 11 && !cpfValido(linha.titularCpf) && (
                 <span className="flex items-center gap-1 text-xs font-semibold text-bad-text">
                   <AlertTriangle size={12} /> CPF inválido, confira os números
+                </span>
+              )}
+              {!pj && cpfTelefone && (
+                <span className="flex items-center gap-1 text-xs font-semibold text-bad-text">
+                  <AlertTriangle size={12} /> Isso é um número de telefone, não CPF
                 </span>
               )}
               {!pj && cpfRepeteLinha > 0 && (
@@ -933,9 +957,17 @@ export default function VendaCnpj() {
     })
   }
 
+  const estFicha = dados?.estabelecimento
+  const telefones = telefonesDaFicha([
+    telefoneCliente,
+    estFicha?.telefone1 ? `${estFicha.ddd1 || ''}${estFicha.telefone1}` : '',
+    ...linhas.map((l) => l.numero),
+  ])
+
   // Confere o que o "required" do navegador não pega (10/11/2026).
   function problemaNoFormulario() {
     if (soDigitos(cpfCliente).length !== 11) return 'Informe o CPF do cliente com 11 números.'
+    if (!cpfValido(cpfCliente)) return 'O CPF do cliente é inválido (não é um CPF de verdade). Confira os números.'
     if (emailProibido(emailCliente)) return 'Esse e-mail é de contador/provedor. Informe o e-mail do próprio cliente.'
     if (!emailValido(emailCliente)) return 'Informe um e-mail válido pro cliente.'
     const tel = soDigitos(telefoneCliente).length
@@ -951,6 +983,9 @@ export default function VendaCnpj() {
       if (l.titularTipo === 'pf' && soDigitos(l.titularCpf).length === 11 && !cpfValido(l.titularCpf)) return `Na linha ${incompleta + 1}, o CPF do titular é inválido. Confira os números.`
       return `Na linha ${incompleta + 1} (portabilidade), preencha o titular do número (CPF e nome, ou CNPJ e razão social).`
     }
+    if (cpfEhTelefone(cpfCliente, telefones)) return 'O CPF do cliente é igual a um número de telefone da ficha. Coloque o CPF de verdade.'
+    const cpfTel = linhas.findIndex((l) => l.tipo === 'portabilidade' && l.titularTipo === 'pf' && cpfEhTelefone(l.titularCpf, telefones))
+    if (cpfTel >= 0) return `Na linha ${cpfTel + 1}, o CPF do titular é igual a um número de telefone da ficha. Coloque o CPF de verdade.`
     const cpfRepetido = linhasComCpfRepetido(linhas)
     if (cpfRepetido.size) {
       const [i, primeira] = [...cpfRepetido][0]
@@ -1101,6 +1136,16 @@ export default function VendaCnpj() {
                   onChange={(e) => setCpfCliente(soDigitos(e.target.value).slice(0, 11))}
                   required
                 />
+                {soDigitos(cpfCliente).length === 11 && !cpfValido(cpfCliente) && !cpfEhTelefone(cpfCliente, telefones) && (
+                  <span className="flex items-center gap-1 text-xs font-semibold text-bad-text">
+                    <AlertTriangle size={12} /> CPF inválido, confira os números
+                  </span>
+                )}
+                {cpfEhTelefone(cpfCliente, telefones) && (
+                  <span className="flex items-center gap-1 text-xs font-semibold text-bad-text">
+                    <AlertTriangle size={12} /> Isso é um número de telefone, não CPF
+                  </span>
+                )}
               </CampoTim>
               <CampoTim label="Número" obrigatorio>
                 <input
@@ -1164,6 +1209,7 @@ export default function VendaCnpj() {
                   podeRemover={linhas.length > 1}
                   repeteLinha={numerosRepetidos.get(i) || 0}
                   cpfRepeteLinha={cpfsRepetidos.get(i) || 0}
+                  cpfTelefone={l.titularTipo === 'pf' && cpfEhTelefone(l.titularCpf, telefones)}
                 />
               ))}
             </div>
