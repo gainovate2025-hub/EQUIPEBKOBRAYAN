@@ -11,6 +11,7 @@ const PERIODOS = [
   { id: 'hoje', label: 'Hoje' },
   { id: 'ontem', label: 'Ontem' },
   { id: 'mes', label: 'Este mês' },
+  { id: 'mespassado', label: 'Mês passado' }, // na tela mostra o nome do mês (ex.: Novembro)
   { id: 'outromes', label: 'Escolher mês' },
   { id: 'dia', label: 'Escolher dia' },
 ]
@@ -44,12 +45,16 @@ function intervalo(periodo, dia, mes) {
     const [a, m, d] = dia.split('-').map(Number)
     inicio.setFullYear(a, m - 1, d)
   }
+  if (periodo === 'mespassado') {
+    inicio.setDate(1)
+    inicio.setMonth(inicio.getMonth() - 1)
+  }
   if (periodo === 'outromes') {
     const [a, m] = mes.split('-').map(Number)
     inicio.setFullYear(a, m - 1, 1)
   }
   const fim = new Date(inicio)
-  if (periodo === 'mes' || periodo === 'outromes') fim.setMonth(fim.getMonth() + 1)
+  if (['mes', 'mespassado', 'outromes'].includes(periodo)) fim.setMonth(fim.getMonth() + 1)
   else fim.setDate(fim.getDate() + 1)
   return [inicio.toISOString(), fim.toISOString()]
 }
@@ -158,10 +163,10 @@ export default function ListaComprovantes({ somenteUsuarioId = null, mostrarPess
           <button
             key={p.id}
             type="button"
-            onClick={() => setPeriodo(p.id)}
+            onClick={() => { setPeriodo(p.id); setPessoa('') }}
             className={periodo === p.id ? 'btn-primary btn-sm' : 'btn-outline btn-sm'}
           >
-            {p.label}
+            {p.id === 'mespassado' ? meses[0].label.split(' ')[0] : p.label}
           </button>
         ))}
         {periodo === 'outromes' && (
