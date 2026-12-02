@@ -6,15 +6,28 @@ import { supabase } from '../../lib/supabaseClient'
 // miniatura de cada arquivo (pedido do Brayan em 23/11/2026: "pra eu poder
 // ver os comprovantes enviados"). Usada na tela do BKO (só os dele) e na
 // do supervisor (de todo mundo, com filtro por pessoa).
-// Os comprovantes zeram todo dia 1 (migration_044), então "Este mês" é
-// tudo o que existe.
 
 const PERIODOS = [
   { id: 'hoje', label: 'Hoje' },
   { id: 'ontem', label: 'Ontem' },
   { id: 'mes', label: 'Este mês' },
+  { id: 'outromes', label: 'Escolher mês' },
   { id: 'dia', label: 'Escolher dia' },
 ]
+
+// Meses pra escolher (02/12/2026, Brayan: "ver todos os comprovantes do mês
+// 11"): os 12 anteriores ao atual, do mais novo pro mais antigo.
+function mesesAnteriores() {
+  const hoje = new Date()
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - 1 - i, 1)
+    const nome = d.toLocaleDateString('pt-BR', { month: 'long' })
+    return {
+      id: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+      label: `${nome[0].toUpperCase()}${nome.slice(1)} de ${d.getFullYear()}`,
+    }
+  })
+}
 
 function hojeISO() {
   const d = new Date()
@@ -22,7 +35,7 @@ function hojeISO() {
 }
 
 // Devolve [início, fim) do período, no horário do navegador.
-function intervalo(periodo, dia) {
+function intervalo(periodo, dia, mes) {
   const inicio = new Date()
   inicio.setHours(0, 0, 0, 0)
   if (periodo === 'ontem') inicio.setDate(inicio.getDate() - 1)
@@ -31,8 +44,12 @@ function intervalo(periodo, dia) {
     const [a, m, d] = dia.split('-').map(Number)
     inicio.setFullYear(a, m - 1, d)
   }
+  if (periodo === 'outromes') {
+    const [a, m] = mes.split('-').map(Number)
+    inicio.setFullYear(a, m - 1, 1)
+  }
   const fim = new Date(inicio)
-  if (periodo === 'mes') fim.setMonth(fim.getMonth() + 1)
+  if (periodo === 'mes' || periodo === 'outromes') fim.setMonth(fim.getMonth() + 1)
   else fim.setDate(fim.getDate() + 1)
   return [inicio.toISOString(), fim.toISOString()]
 }
@@ -48,6 +65,8 @@ function dataHora(iso) {
 export default function ListaComprovantes({ somenteUsuarioId = null, mostrarPessoa = false, recarregarQuando = 0 }) {
   const [periodo, setPeriodo] = useState('hoje')
   const [dia, setDia] = useState(hojeISO())
+  const [meses] = useState(mesesAnteriores)
+  const [mes, setMes] = useState(() => meses[0].id)
   const [pessoa, setPessoa] = useState('')
   const [linhas, setLinhas] = useState([])
   const [carregando, setCarregando] = useState(true)
@@ -61,7 +80,7 @@ export default function ListaComprovantes({ somenteUsuarioId = null, mostrarPess
   const carregar = useCallback(async () => {
     setCarregando(true)
     setErro('')
-    const [de, ate] = intervalo(periodo, dia)
+    const [de, ate] = intervalo(periodo, dia, mes)
     let query = supabase
       .from('comprovantes_fatura')
       .select('*, profiles(name)')
@@ -73,12 +92,12 @@ export default function ListaComprovantes({ somenteUsuarioId = null, mostrarPess
     if (error) setErro(error.message)
     setLinhas(data || [])
     setCarregando(false)
-  }, [periodo, dia, somenteUsuarioId])
+  }, [periodo, dia, mes, somenteUsuarioId])
 
   useEffect(() => { carregar() }, [carregar, recarregarQuando])
 
   // Trocar de período/pessoa limpa a seleção (pra não apagar o que não está na tela).
-  useEffect(() => { setSelecionados(new Set()) }, [periodo, dia, pessoa])
+  useEffect(() => { setSelecionados(new Set()) }, [periodo, dia, mes, pessoa])
 
   function alternar(id) {
     setSelecionados((atual) => {
@@ -145,6 +164,11 @@ export default function ListaComprovantes({ somenteUsuarioId = null, mostrarPess
             {p.label}
           </button>
         ))}
+        {periodo === 'outromes' && (
+          <select className="field-input w-auto" value={mes} onChange={(e) => { setMes(e.target.value); setPessoa('') }} aria-label="Mês">
+            {meses.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+        )}
         {periodo === 'dia' && (
           <input type="date" className="field-input w-auto" value={dia} max={hojeISO()} onChange={(e) => setDia(e.target.value)} aria-label="Dia" />
         )}
