@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { NavLink } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '../../lib/AuthContext'
@@ -18,10 +19,20 @@ export default function Sidebar({ title, items, className = '' }) {
         <span className="truncate text-sm font-medium text-sidebar-text">{title}</span>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-0.5 px-2 py-3">
-        {itens.map((item) => (
+      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3 [color-scheme:dark] [scrollbar-width:thin]">
+        {itens.map((item, i) => (
+          <Fragment key={item.to}>
+          {/* Menu separado por grupo (03/12/2026). */}
+          {item.grupo && item.grupo !== itens[i - 1]?.grupo && (
+            <span className="px-3 pb-1 pt-2.5 text-xs font-semibold text-sidebar-textMuted">{item.grupo}</span>
+          )}
+          {item.externo ? (
+            <a href={item.to} target="_blank" rel="noreferrer" className="sidebar-link">
+              {item.icon && <item.icon size={16} strokeWidth={2} />}
+              {item.label}
+            </a>
+          ) : (
           <NavLink
-            key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
@@ -29,6 +40,8 @@ export default function Sidebar({ title, items, className = '' }) {
             {item.icon && <item.icon size={16} strokeWidth={2} />}
             {item.label}
           </NavLink>
+          )}
+          </Fragment>
         ))}
       </nav>
 

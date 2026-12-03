@@ -3,7 +3,7 @@
 // contestação (contestations_done), só com outro nome.
 const SO_CONTESTACAO = [
   'faturas', 'comprovantes', 'reagendamentos', 'custcode', 'custcodes',
-  'automacoes', 'venda-cnpj', 'vendas-desempenho',
+  'crivo', 'p2b-automation-frontend.onrender.com', 'venda-cnpj', 'vendas-desempenho',
 ]
 
 export function menuDaEquipe(items, portabilidade) {

@@ -4,6 +4,94 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Cores do site. O supervisor usa o tema preto (03/12/2026). */
+:root {
+  --paper: 238 242 248;
+  --surface: 255 255 255;
+  --ink: 20 33 61;
+  --muted: 91 106 133;
+  --subtle: 107 120 148;
+  --line: 211 219 232;
+  --field: 154 168 191;
+  --divider: 227 232 241;
+  --sidebar-default: 15 31 69;
+  --sidebar-hover: 23 41 90;
+  --sidebar-active: 31 58 122;
+  --sidebar-border: 34 54 106;
+  --sidebar-text: 201 212 234;
+  --sidebar-textmuted: 138 155 192;
+  --brand-50: 232 240 253;
+  --brand-100: 207 224 251;
+  --brand-200: 156 192 245;
+  --brand-300: 106 160 238;
+  --brand-400: 47 124 246;
+  --brand-500: 31 95 209;
+  --brand-600: 11 61 145;
+  --brand-700: 10 51 120;
+  --brand-800: 8 41 95;
+  --brand-900: 6 29 68;
+  --good-text: 6 118 71;
+  --good-bg: 236 253 243;
+  --good-border: 171 239 198;
+  --warn-text: 181 71 8;
+  --warn-bg: 255 250 235;
+  --warn-border: 254 223 137;
+  --bad-text: 180 35 24;
+  --bad-bg: 254 243 242;
+  --bad-border: 254 205 202;
+}
+.tema-preto {
+  --paper: 10 10 11;
+  --surface: 21 21 23;
+  --ink: 241 242 244;
+  --muted: 163 168 179;
+  --subtle: 139 145 157;
+  --line: 42 43 48;
+  --field: 74 76 84;
+  --divider: 35 36 40;
+  --sidebar-default: 0 0 0;
+  --sidebar-hover: 28 28 31;
+  --sidebar-active: 31 95 209;
+  --sidebar-border: 36 37 41;
+  --sidebar-text: 213 216 222;
+  --sidebar-textmuted: 139 145 157;
+  --brand-50: 18 33 61;
+  --brand-100: 24 48 90;
+  --brand-200: 39 75 134;
+  --brand-300: 106 160 238;
+  --brand-400: 47 124 246;
+  --brand-500: 31 95 209;
+  --brand-600: 31 95 209;
+  --brand-700: 127 176 247;
+  --brand-800: 156 192 245;
+  --brand-900: 207 224 251;
+  --good-text: 91 214 154;
+  --good-bg: 11 35 24;
+  --good-border: 28 90 60;
+  --warn-text: 245 182 92;
+  --warn-bg: 42 28 8;
+  --warn-border: 107 71 17;
+  --bad-text: 255 138 128;
+  --bad-bg: 44 17 16;
+  --bad-border: 122 42 36;
+}
+.tema-preto {
+  color: rgb(var(--ink));
+  color-scheme: dark;
+}
+.tema-preto .sidebar, .tema-preto .topbar { border-color: rgb(var(--line)); }
+.tema-preto .sidebar { border-right-width: 1px; }
+.tema-preto .topbar { border-bottom-width: 1px; }
+.tema-preto .section-bar, .tema-preto .tim-section-bar { background: #1c1d21; }
+.tema-preto .btn-primary:hover:not(:disabled) { background: #174fae; }
+.tema-preto .btn-danger { background: #b42318; }
+.tema-preto .btn-success { background: #067647; }
+.tema-preto .bg-white\/90 { background: rgb(21 21 23 / .9); }
+.tema-preto a:not([class*='text-']):not([class*='btn']):not(.sidebar-link):not(.card) { color: #7fb0f7; }
+.tema-preto .fixed.bg-sidebar\/50 { background: rgb(0 0 0 / .7); }
+.tema-preto .folha { color-scheme: light; }
+@media print { .tema-preto, .tema-preto .app-main { background: #fff; } }
+
 body {
   @apply bg-paper text-ink antialiased;
   font-family: 'Inter', system-ui, sans-serif;
@@ -198,7 +286,7 @@ textarea::placeholder {
   }
   /* Abaixo de md a sidebar some e vira gaveta (ver AppShell.jsx). */
   .sidebar {
-    @apply flex w-60 shrink-0 flex-col bg-sidebar text-sidebar-text;
+    @apply sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-sidebar text-sidebar-text;
   }
   .sidebar-link {
     @apply flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-text transition-colors duration-100;

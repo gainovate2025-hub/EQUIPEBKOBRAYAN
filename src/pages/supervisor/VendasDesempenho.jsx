@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { INICIO_DADOS } from '../../lib/inicioDados'
 import { supabase } from '../../lib/supabaseClient'
 
 // Quantas fichas (vendas feitas) cada operador mandou e de quais UFs, pra
@@ -14,6 +15,7 @@ export default function VendasDesempenho() {
         .from('vendas_cnpj')
         .select('solicitado_por, uf, profiles(name)')
         .eq('status', 'venda_feita')
+        .gte('created_at', INICIO_DADOS)
       setLinhas(data || [])
       setLoading(false)
     }

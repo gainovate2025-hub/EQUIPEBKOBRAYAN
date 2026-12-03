@@ -7,46 +7,46 @@ export default {
         // Tema claro no padrão das telas da TIM (10/11/2026): fundo cinza-
         // azulado, cartões brancos, azul-marinho no menu e azul TIM nos
         // botões. Antes era escuro com dourado.
-        paper: '#eef2f8',
-        surface: '#ffffff',
-        ink: '#14213d',
-        muted: '#5b6a85',
+        paper: 'rgb(var(--paper) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
         // subtle escurecido em 10/11/2026: o #8a96ab antigo ficava fraco
         // demais sobre o branco (placeholder e textos de apoio).
-        subtle: '#6b7894',
-        line: '#d3dbe8',
+        subtle: 'rgb(var(--subtle) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
         // Borda dos campos de formulário: mais escura que "line" pra o campo
         // aparecer bem sobre o cartão branco (padrão da tela da TIM).
-        field: '#9aa8bf',
-        divider: '#e3e8f1',
+        field: 'rgb(var(--field) / <alpha-value>)',
+        divider: 'rgb(var(--divider) / <alpha-value>)',
         sidebar: {
-          DEFAULT: '#0f1f45',
-          hover: '#17295a',
-          active: '#1f3a7a',
-          border: '#22366a',
-          text: '#c9d4ea',
-          textMuted: '#8a9bc0',
+          DEFAULT: 'rgb(var(--sidebar-default) / <alpha-value>)',
+          hover: 'rgb(var(--sidebar-hover) / <alpha-value>)',
+          active: 'rgb(var(--sidebar-active) / <alpha-value>)',
+          border: 'rgb(var(--sidebar-border) / <alpha-value>)',
+          text: 'rgb(var(--sidebar-text) / <alpha-value>)',
+          textMuted: 'rgb(var(--sidebar-textmuted) / <alpha-value>)',
         },
         brand: {
-          50: '#e8f0fd',
-          100: '#cfe0fb',
-          200: '#9cc0f5',
-          300: '#6aa0ee',
-          400: '#2f7cf6',
-          500: '#1f5fd1',
-          600: '#0b3d91',
-          700: '#0a3378',
-          800: '#08295f',
-          900: '#061d44',
+          50: 'rgb(var(--brand-50) / <alpha-value>)',
+          100: 'rgb(var(--brand-100) / <alpha-value>)',
+          200: 'rgb(var(--brand-200) / <alpha-value>)',
+          300: 'rgb(var(--brand-300) / <alpha-value>)',
+          400: 'rgb(var(--brand-400) / <alpha-value>)',
+          500: 'rgb(var(--brand-500) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
+          800: 'rgb(var(--brand-800) / <alpha-value>)',
+          900: 'rgb(var(--brand-900) / <alpha-value>)',
         },
         // Vermelho TIM, usado só em detalhes (risco do logo, obrigatório *).
         tim: '#d6262e',
         // Posições do ranking (1º, 2º, 3º). Ouro e prata claros pra texto
         // escuro ficar legível; bronze escuro pra texto branco (10/11/2026).
         medal: { gold: '#e8c35a', silver: '#cdd5e1', bronze: '#9a5a32' },
-        good: { text: '#067647', bg: '#ecfdf3', border: '#abefc6' },
-        warn: { text: '#b54708', bg: '#fffaeb', border: '#fedf89' },
-        bad: { text: '#b42318', bg: '#fef3f2', border: '#fecdca' },
+        good: { text: 'rgb(var(--good-text) / <alpha-value>)', bg: 'rgb(var(--good-bg) / <alpha-value>)', border: 'rgb(var(--good-border) / <alpha-value>)' },
+        warn: { text: 'rgb(var(--warn-text) / <alpha-value>)', bg: 'rgb(var(--warn-bg) / <alpha-value>)', border: 'rgb(var(--warn-border) / <alpha-value>)' },
+        bad: { text: 'rgb(var(--bad-text) / <alpha-value>)', bg: 'rgb(var(--bad-bg) / <alpha-value>)', border: 'rgb(var(--bad-border) / <alpha-value>)' },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],

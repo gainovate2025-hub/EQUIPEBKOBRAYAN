@@ -27,3 +27,64 @@ export async function numerosDoPainel(data, team) {
     comprovantes: comp.filter((x) => x.user_id === p.id).length,
   }))
 }
+
+export const CAMPOS_RELATORIO = [
+  ['contestacoes', 'Contestações'],
+  ['reagendamentos', 'Reagendamentos'],
+  ['comprovantes', 'Comprovantes de fatura'],
+]
+
+// Diminui o print antes de guardar (fica no banco, só a equipe vê).
+export async function lerImagem(arquivo) {
+  const img = await createImageBitmap(arquivo)
+  const k = Math.min(1, 1000 / Math.max(img.width, img.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * k)
+  c.height = Math.round(img.height * k)
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.75)
+}
+
+// Os prints vão juntos na coluna "imagem" (lista). Um print só, do formato
+// antigo, também é lido.
+export function lerPrints(imagem) {
+  if (!imagem) return []
+  if (!imagem.startsWith('[')) return [imagem]
+  try { return JSON.parse(imagem) } catch { return [] }
+}
+
+// Junta o salvo com o resto da equipe, pra ninguém sumir da tela.
+export function comEquipe(linhas, team) {
+  const faltam = team.filter((p) => !linhas.some((l) => l.nome === p.name))
+  return [...linhas, ...faltam.map((p) => ({ nome: p.name, contestacoes: 0, reagendamentos: 0, comprovantes: 0 }))]
+}
+
+export async function carregarRelatorio(teamId, data, team) {
+  const { data: r, error } = await supabase.from('relatorios_equipe').select('*')
+    .eq('team_id', teamId).eq('data', data).maybeSingle()
+  if (error) throw error
+  return {
+    salvo: !!r,
+    linhas: r ? comEquipe(r.linhas, team) : await numerosDoPainel(data, team),
+    importante: r?.importante || '',
+    observacoes: r?.observacoes || '',
+    minutos: r?.minutos || 10,
+    prints: lerPrints(r?.imagem),
+  }
+}
+
+export async function salvarRelatorio(teamId, data, rel) {
+  const imagem = rel.prints.length ? JSON.stringify(rel.prints) : null
+  if (imagem && imagem.length >= 1500000) throw new Error('São prints demais para um relatório. Tire algum e salve de novo.')
+  const { error } = await supabase.from('relatorios_equipe').upsert({
+    team_id: teamId,
+    data,
+    importante: rel.importante.trim() || null,
+    observacoes: rel.observacoes.trim() || null,
+    minutos: rel.minutos,
+    imagem,
+    linhas: rel.linhas.filter((l) => CAMPOS_RELATORIO.some(([c]) => l[c])),
+    atualizado_em: new Date().toISOString(),
+  }, { onConflict: 'team_id,data' })
+  if (error) throw error
+}

@@ -1,13 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { fetchTeam } from './api'
+import { acessoVago } from './acessoVago'
 import { useAuth } from './AuthContext'
 
 const Ctx = createContext(null)
 
 export function SupervisorDataProvider({ children }) {
-  const { profile } = useAuth()
+  const { profile, portabilidade } = useAuth()
   const teamId = profile?.team_id || null
-  const [team, setTeam] = useState([])
+  const [todos, setTodos] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -15,7 +16,7 @@ export function SupervisorDataProvider({ children }) {
     setLoading(true)
     setError('')
     try {
-      setTeam(await fetchTeam(teamId))
+      setTodos(await fetchTeam(teamId))
     } catch (err) {
       setError(err.message || 'Falha ao carregar dados da equipe.')
     } finally {
@@ -27,7 +28,11 @@ export function SupervisorDataProvider({ children }) {
     reload()
   }, [reload])
 
-  return <Ctx.Provider value={{ team, loading, error, reload }}>{children}</Ctx.Provider>
+  // A equipe de portabilidade (Isaque) não muda.
+  const team = useMemo(() => (portabilidade ? todos : todos.filter((p) => !acessoVago(p))), [todos, portabilidade])
+  const vagos = useMemo(() => (portabilidade ? [] : todos.filter(acessoVago)), [todos, portabilidade])
+
+  return <Ctx.Provider value={{ team, vagos, loading, error, reload }}>{children}</Ctx.Provider>
 }
 
 export function useSupervisorData() {

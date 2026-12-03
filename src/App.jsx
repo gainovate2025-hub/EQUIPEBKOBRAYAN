@@ -7,7 +7,6 @@ import SupervisorDashboard from './pages/supervisor/Dashboard'
 import SupervisorComissao from './pages/supervisor/Comissao'
 import SupervisorConfiguracoes from './pages/supervisor/Configuracoes'
 import SupervisorCrivo from './pages/supervisor/Crivo'
-import SupervisorAutomacoes from './pages/supervisor/Automacoes'
 import SupervisorVendasDesempenho from './pages/supervisor/VendasDesempenho'
 import SupervisorComprovantes from './pages/supervisor/Comprovantes'
 import SupervisorReagendamentos from './pages/supervisor/Reagendamentos'
@@ -24,7 +23,8 @@ import BkoReagendamentos from './pages/bko/Reagendamentos'
 import BkoAssistente from './pages/bko/Assistente'
 import BkoCustCode from './pages/bko/CustCode'
 import Ranking from './pages/Ranking'
-import MeuRelatorio from './pages/MeuRelatorio'
+import SupervisorMinhaComissao from './pages/supervisor/MinhaComissao'
+import SupervisorTarefas from './pages/supervisor/Tarefas'
 
 import OperacaoLayout from './pages/operacao/Layout'
 import OperacaoConfiguracoes from './pages/supervisor/Configuracoes'
@@ -54,12 +54,14 @@ export default function App() {
         <Route path="custcodes" element={<SupervisorCustCodes />} />
         <Route path="ranking" element={<Ranking />} />
         <Route path="crivo" element={<SupervisorCrivo />} />
-        <Route path="automacoes" element={<SupervisorAutomacoes />} />
+        <Route path="automacoes" element={<Navigate to="/supervisor/crivo" replace />} />
         <Route path="venda-cnpj" element={<OperacaoVendaCnpj />} />
         <Route path="vendas-desempenho" element={<SupervisorVendasDesempenho />} />
         <Route path="assistente" element={<SupervisorAssistente />} />
         <Route path="relatorio" element={<SupervisorRelatorioEquipe />} />
-        <Route path="meu-relatorio" element={<MeuRelatorio />} />
+        <Route path="minha-comissao" element={<SupervisorMinhaComissao />} />
+        <Route path="tarefas" element={<SupervisorTarefas />} />
+        <Route path="meu-relatorio" element={<Navigate to="/supervisor/tarefas" replace />} />
         <Route path="configuracoes" element={<SupervisorConfiguracoes />} />
       </Route>
 

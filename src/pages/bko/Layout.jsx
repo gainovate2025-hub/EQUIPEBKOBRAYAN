@@ -6,14 +6,14 @@ import AppShell from '../../components/ui/AppShell'
 import { BkoDataProvider } from '../../lib/BkoDataContext'
 
 const NAV_ITEMS = [
-  { to: '/bko', label: 'Meu painel', end: true, icon: LayoutDashboard },
+  { to: '/bko', label: 'Início', end: true, icon: LayoutDashboard },
   { to: '/bko/assistente', label: 'Assistente', icon: MessageCircle },
-  { to: '/bko/faturas', label: 'Faturas', icon: Receipt },
-  { to: '/bko/comprovantes', label: 'Comprovantes', icon: FileCheck2 },
-  { to: '/bko/custcode', label: 'CustCode', icon: Hash },
-  { to: '/bko/reagendamentos', label: 'Reagendamento', icon: CalendarClock },
-  { to: '/bko/ranking', label: 'Ranking', icon: Trophy },
-  { to: '/bko/comissao', label: 'Minha comissão', icon: Percent },
+  { to: '/bko/faturas', label: 'Clientes com fatura', icon: Receipt, grupo: 'Meu trabalho' },
+  { to: '/bko/comprovantes', label: 'Enviar fatura', icon: FileCheck2, grupo: 'Meu trabalho' },
+  { to: '/bko/custcode', label: 'Enviar contestação', icon: Hash, grupo: 'Meu trabalho' },
+  { to: '/bko/reagendamentos', label: 'Reagendamentos', icon: CalendarClock, grupo: 'Meu trabalho' },
+  { to: '/bko/comissao', label: 'Minha comissão', icon: Percent, grupo: 'Meus resultados' },
+  { to: '/bko/ranking', label: 'Ranking', icon: Trophy, grupo: 'Meus resultados' },
 ]
 
 export default function BkoLayout() {

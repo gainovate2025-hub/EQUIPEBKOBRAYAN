@@ -3,6 +3,7 @@ import { useAuth } from '../lib/AuthContext'
 import Toast from '../components/ui/Toast'
 import { useToast } from '../lib/useToast'
 import { fetchTeamRanking } from '../lib/api'
+import { acessoVago } from '../lib/acessoVago'
 import { fmtMoney } from '../lib/helpers'
 
 // Cor da posição (1º, 2º, 3º), no lugar dos emojis de medalha. Tokens
@@ -19,12 +20,12 @@ export default function Ranking() {
     let cancelled = false
     setLoading(true)
     fetchTeamRanking(profile?.team_id)
-      .then((data) => { if (!cancelled) setRows(data) })
+      .then((data) => { if (!cancelled) setRows(portabilidade ? data : data.filter((p) => !acessoVago(p))) })
       .catch((err) => showToast(err.message || 'Falha ao carregar ranking.', 'error'))
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.team_id])
+  }, [profile?.team_id, portabilidade])
 
   const teamName = profile?.teams?.name || 'sua equipe'
 

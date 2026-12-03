@@ -3,9 +3,9 @@ import { useAuth } from '../../lib/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import Secao from '../../components/ui/Secao'
 import Tabs from '../../components/ui/Tabs'
+import { INICIO_CRIVO } from '../../lib/inicioDados'
 import CrivoLog, { FaixaPcs } from './CrivoLog'
 import CrivoMandados from './CrivoMandados'
-import CrivoGoogleChat from './CrivoGoogleChat'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 
 const RESULT_LABEL = { aprovado: 'Aprovado', reprovado: 'Reprovado', nao_encontrado: 'CNPJ errado' }
@@ -155,11 +155,39 @@ function RespostaCrivoDetalhada({ consulta: c }) {
   )
 }
 
+const BADGE = { aprovado: 'badge-ok', reprovado: 'badge-bad', nao_encontrado: 'badge border-warn-border bg-warn-bg text-warn-text' }
+
+function LinhaConsulta({ consulta: c }) {
+  const parado = c.status === 'cancelado' || c.status === 'erro'
+  const celula = (sis) => {
+    const res = c[`${sis}_resultado`]
+    if (res) return <span className={RESULT_COLOR[res]}>{RESULT_LABEL[res]}</span>
+    if (parado || (sis === 'sistema2' && sistema1Terminal(c))) return <span className="text-muted">-</span>
+    return <span className="text-muted">Aguardando</span>
+  }
+  const final = veredito(c)
+  let resultado = <span className="inline-flex items-center gap-1.5 text-muted"><Loader2 size={14} className="animate-spin" /> Consultando</span>
+  if (c.status === 'cancelado') resultado = <span className="badge-neutral">Ignorado</span>
+  else if (c.status === 'erro') resultado = <span className="badge-bad">{sistemaDoErro(c.erro_mensagem) ? `Erro no ${sistemaDoErro(c.erro_mensagem)}º sistema` : 'Erro'}</span>
+  else if (final) resultado = <span className={BADGE[final]}>{RESULT_LABEL[final]}</span>
+  return (
+    <tr>
+      <td className="whitespace-nowrap font-medium tabular-nums">{formatarCnpj(c.cnpj)}{c.cep && <span className="block text-xs font-normal text-muted">CEP {c.cep}</span>}</td>
+      <td>{c.profiles?.name || 'Alguém'}</td>
+      <td className="whitespace-nowrap text-muted">{new Date(c.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+      <td>{celula('sistema1')}</td>
+      <td>{celula('sistema2')}</td>
+      <td>{resultado}</td>
+    </tr>
+  )
+}
+
 const ABAS_CRIVO = [
   { key: 'chat', label: 'Chat' },
+  { key: 'lista', label: 'Lista' },
   { key: 'mandados', label: 'CNPJs mandados' },
-  { key: 'gchat', label: 'Comparar com Google Chat' },
-  { key: 'log', label: 'Log' },
+  { key: 'log', label: 'PCs e erros' },
+  { key: 'config', label: 'Ajustes' },
 ]
 
 export default function Crivo() {
@@ -340,6 +368,9 @@ export default function Crivo() {
     fimRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [consultas])
 
+  // `consultas` guarda tudo, pra avisar de CNPJ repetido; na tela só as novas
+  const visiveis = consultas.filter((c) => new Date(c.created_at) >= new Date(INICIO_CRIVO))
+
   async function consultar(e) {
     e?.preventDefault()
     setMsg('')
@@ -391,27 +422,22 @@ export default function Crivo() {
     setCep('')
   }
 
-  if (!visaoSimples && (aba === 'log' || aba === 'mandados' || aba === 'gchat')) {
+  if (!visaoSimples && (aba === 'log' || aba === 'mandados')) {
     return (
       <div className="flex flex-col gap-4">
         <Tabs tabs={ABAS_CRIVO} active={aba} onChange={setAba} />
-        {aba === 'log' ? <CrivoLog /> : aba === 'gchat' ? <CrivoGoogleChat /> : <CrivoMandados />}
+        {aba === 'log' ? <CrivoLog /> : <CrivoMandados />}
       </div>
     )
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      {!visaoSimples && <Tabs tabs={ABAS_CRIVO} active={aba} onChange={setAba} />}
-      <p className="text-sm text-muted">Envie o CNPJ no chat abaixo. O Crivo consulta nos dois sistemas da TIM e responde nesta tela.</p>
-
-      {/* Aviso "Relogar as matrículas do Easy Vendas em" tirado a pedido do
-          Brayan (16/11/2026). */}
-
-      {!visaoSimples && (
+  if (!visaoSimples && aba === 'config') {
+    return (
+      <div className="flex flex-col gap-4">
+        <Tabs tabs={ABAS_CRIVO} active={aba} onChange={setAba} />
         <Secao titulo="CEP padrão">
           <p className="mb-3 text-sm text-muted">
-            Usado quando a consulta vem sem CEP. Ajuda o Crivo a destravar o formulário (campo de CNPJ cinza) sozinho.
+            Usado quando a consulta vem sem CEP.
           </p>
           <form onSubmit={salvarCepPadrao} className="flex flex-wrap items-center gap-3">
             <input
@@ -428,13 +454,10 @@ export default function Crivo() {
             {msgCepPadrao && <span className="text-xs text-muted">{msgCepPadrao}</span>}
           </form>
         </Secao>
-      )}
 
-      {!visaoSimples && (
-        <Secao titulo="Negociação pra religar o 2º sistema">
+        <Secao titulo="Negociação de cada PC">
           <p className="mb-3 text-sm text-muted">
-            Quando o 2º sistema trava ou cai na tela de termos, o Crivo clica em Negociações, procura este nome em Razão Social,
-            abre a negociação e clica em EDITAR. Se não der certo, recarrega a página. Cada PC usa o nome que estiver na caixa dele.
+            O Crivo abre esta negociação quando o 2º sistema trava.
           </p>
           <form onSubmit={salvarNomeNegociacao} className="flex flex-wrap items-end gap-3">
             {[1, 2, 3].map((pc) => (
@@ -455,18 +478,66 @@ export default function Crivo() {
             {msgNome && <span className="text-xs text-muted">{msgNome}</span>}
           </form>
         </Secao>
-      )}
+
+      </div>
+    )
+  }
+
+  // Lista: caixa de envio em cima e os resultados embaixo (03/12/2026).
+  if (!visaoSimples && aba === 'lista') {
+    return (
+      <div className="flex flex-col gap-5">
+        <Tabs tabs={ABAS_CRIVO} active={aba} onChange={setAba} />
+        <form onSubmit={consultar} className="card flex flex-wrap items-center gap-3 p-4">
+          <input
+            className="field-input min-w-[200px] flex-1"
+            aria-label="CNPJ"
+            placeholder="Digite ou cole o CNPJ"
+            value={formatarCnpj(cnpj)}
+            onChange={(e) => setCnpj(soCnpjDigitos(e.target.value).slice(0, 14))}
+          />
+          <input
+            className="field-input w-36"
+            aria-label="CEP (opcional)"
+            placeholder="CEP (opcional)"
+            value={formatarCep(cep)}
+            onChange={(e) => setCep(soCepDigitos(e.target.value))}
+          />
+          <button type="submit" className="btn-primary" disabled={enviando}>{enviando ? 'Enviando…' : 'Consultar'}</button>
+          {msg && <p className="w-full text-sm font-medium text-bad-text" role="alert">{msg}</p>}
+        </form>
+        <FaixaPcs />
+        <div className="team-table">
+          <table className="tim-table min-w-[680px]">
+            <thead><tr><th>CNPJ</th><th>Quem mandou</th><th>Hora</th><th>1º sistema</th><th>2º sistema</th><th>Resultado</th></tr></thead>
+            <tbody>
+              {[...visiveis].reverse().map((c) => <LinhaConsulta key={c.id} consulta={c} />)}
+              {visiveis.length === 0 && <tr><td colSpan={6} className="text-muted">{loading ? 'Carregando…' : 'Nenhuma consulta ainda.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {!visaoSimples && <Tabs tabs={ABAS_CRIVO} active={aba} onChange={setAba} />}
+      <p className="text-sm text-muted">Envie o CNPJ no chat abaixo. O Crivo consulta nos dois sistemas da TIM e responde nesta tela.</p>
+
+      {/* Aviso "Relogar as matrículas do Easy Vendas em" tirado a pedido do
+          Brayan (16/11/2026). */}
 
       <FaixaPcs />
 
       <Secao titulo="Chat do Crivo">
         <div className="flex max-h-[520px] min-h-[300px] flex-col gap-4 overflow-y-auto">
           {loading && <p className="text-sm text-muted">Carregando…</p>}
-          {!loading && consultas.length === 0 && (
+          {!loading && visiveis.length === 0 && (
             <p className="text-sm text-muted">Nenhuma consulta ainda. Envie um CNPJ no campo abaixo.</p>
           )}
 
-          {consultas.map((c) => (
+          {visiveis.map((c) => (
             <div key={c.id} className="flex flex-col gap-2">
               {/* 16/11/2026: o limite de largura fica no bloco de fora. Com o
                   "max-w-[80%]" no balão, ele ficava menor que o próprio texto

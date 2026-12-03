@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '../../lib/supabaseClient'
+import { useMemo, useState } from 'react'
+import { useMeuMes } from '../../lib/useMeuMes'
 import { useSupervisorData } from '../../lib/SupervisorDataContext'
 import StatCard from '../../components/ui/StatCard'
 import SectionHeading from '../../components/ui/SectionHeading'
@@ -18,7 +18,7 @@ import EnviosPortabilidade from '../../components/portabilidade/EnviosPortabilid
 // sem meta, sem pendente/recusada (isso dependia da tabela `contestacoes`,
 // removida).
 export default function SupervisorDashboard() {
-  const { team, loading, error, reload } = useSupervisorData()
+  const { team, vagos, loading, error, reload } = useSupervisorData()
   const { profile, user, contestacaoLabel, portabilidade } = useAuth()
   const eu = useMeuMes(user?.id)
   const { toast, showToast } = useToast()
@@ -43,11 +43,12 @@ export default function SupervisorDashboard() {
     { key: 'commission', label: 'Comissão' },
   ].filter(Boolean)
   const [editing, setEditing] = useState(null)
+  const [verVagos, setVerVagos] = useState(false)
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState('name')
   const [sortDir, setSortDir] = useState('asc')
 
-  // Só os BKOs (base da "Minha comissão": metade disso).
+  // Só os BKOs.
   const totaisBkos = useMemo(() => {
     return team.reduce(
       (acc, b) => {
@@ -74,7 +75,6 @@ export default function SupervisorDashboard() {
     faturas: totaisBkos.faturas + eu.faturas,
     commission: totaisBkos.commission + eu.commission,
   }), [totaisBkos, eu])
-  const minhaComissao = totaisBkos.commission / 2 + eu.commission
 
   const pctReagendamentos = pct(totals.resched, totals.reschedGoal)
 
@@ -122,7 +122,7 @@ export default function SupervisorDashboard() {
     if (row.key === undefined) return row[key]
     if (key === 'name') return <span className="font-medium">{row.name}</span>
     if (key === 'commission') return fmtMoney(row.commission)
-    if (key === 'actions' && row.eu) return <span className="text-xs text-muted">Meu relatório</span>
+    if (key === 'actions' && row.eu) return null
     if (key === 'actions') return (
       <button type="button" className="btn-ghost btn-sm" onClick={() => setEditing(row.bko)}>Editar</button>
     )
@@ -133,7 +133,7 @@ export default function SupervisorDashboard() {
     <div className="flex flex-col gap-8">
       {/* Reagendamentos aparece uma vez só (10/11/2026): antes tinha um
           cartão de meta e outro de realizados mostrando a mesma coisa. */}
-      <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${eu.ativo ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {!portabilidade && (
           <StatCard
             label="Reagendamentos"
@@ -151,13 +151,6 @@ export default function SupervisorDashboard() {
           value={fmtMoney(totals.commission)}
           sub={eu.temAlgo ? `inclui ${fmtMoney(eu.commission)} seus` : undefined}
         />
-        {eu.ativo && (
-          <StatCard
-            label="Minha comissão"
-            value={fmtMoney(minhaComissao)}
-            sub={`metade dos BKOs ${fmtMoney(totaisBkos.commission / 2)} + seu ${fmtMoney(eu.commission)}`}
-          />
-        )}
       </div>
 
       <div className="flex flex-col gap-3">
@@ -177,7 +170,24 @@ export default function SupervisorDashboard() {
           <button type="button" className="btn-ghost" onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}>
             {sortDir === 'asc' ? 'Crescente' : 'Decrescente'}
           </button>
+          {vagos.length > 0 && (
+            <button type="button" className="btn-primary sm:ml-auto" aria-expanded={verVagos} onClick={() => setVerVagos((v) => !v)}>
+              {verVagos ? 'Fechar' : 'Adicionar funcionário'}
+            </button>
+          )}
         </div>
+
+        {verVagos && vagos.length > 0 && (
+          <div className="card flex flex-col gap-3 p-4">
+            <p className="text-sm text-muted">Acessos sem funcionário. Toque em Usar e troque o nome e a senha: ele passa a aparecer na equipe.</p>
+            {vagos.map((b) => (
+              <div key={b.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="font-medium text-ink">{b.name}</span>
+                <button type="button" className="btn-ghost btn-sm" onClick={() => setEditing(b)}>Usar</button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {loading && <p className="text-sm text-muted">Carregando equipe…</p>}
         {error && <p className="text-sm font-medium text-bad-text">{error}</p>}
@@ -199,31 +209,4 @@ export default function SupervisorDashboard() {
       <Toast toast={toast} />
     </div>
   )
-}
-
-// Soma do "Meu relatório" do mês atual (migration_078). O painel é zerado
-// todo mês, então só o mês atual conta. Sem a tabela: tudo zero (ativo=false).
-function useMeuMes(userId) {
-  const [eu, setEu] = useState({ contest: 0, faturas: 0, resched: 0, commission: 0, temAlgo: false, ativo: false })
-  useEffect(() => {
-    if (!userId) return
-    const d = new Date()
-    const ini = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
-    supabase
-      .from('relatorios_pessoais')
-      .select('contestacoes, faturas, reagendamentos')
-      .eq('user_id', userId)
-      .gte('data', ini)
-      .then(({ data, error }) => {
-        if (error) return
-        const s = (data || []).reduce((t, l) => ({
-          contest: t.contest + (l.contestacoes || 0),
-          faturas: t.faturas + (l.faturas || 0),
-          resched: t.resched + (l.reagendamentos || 0),
-        }), { contest: 0, faturas: 0, resched: 0 })
-        const commission = s.contest * 2 + s.faturas * 2 + s.resched * 1
-        setEu({ ...s, commission, temAlgo: (data || []).length > 0, ativo: true })
-      })
-  }, [userId])
-  return eu
 }

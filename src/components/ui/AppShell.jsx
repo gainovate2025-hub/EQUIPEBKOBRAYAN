@@ -10,7 +10,7 @@ import Topbar from './Topbar'
 //   Topbar, com fundo escurecido. Fecha ao navegar, ao clicar fora ou Esc.
 // extraTitulos: título de rotas que não aparecem no menu (ex:
 // /supervisor/crivo), pra não cair no título da página inicial.
-export default function AppShell({ titulo, inicio, items, extraTitulos = {}, tituloPadrao }) {
+export default function AppShell({ titulo, inicio, items, extraTitulos = {}, tituloPadrao, preto = false }) {
   const location = useLocation()
   const [menuAberto, setMenuAberto] = useState(false)
 
@@ -30,7 +30,7 @@ export default function AppShell({ titulo, inicio, items, extraTitulos = {}, tit
   const tituloPagina = atual?.label || extra?.[1] || tituloPadrao || items[0]?.label
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${preto ? ' tema-preto' : ''}`}>
       <Sidebar title={titulo} items={items} className="hidden md:flex" />
 
       {menuAberto && (
@@ -43,7 +43,7 @@ export default function AppShell({ titulo, inicio, items, extraTitulos = {}, tit
       <div className="app-main">
         <Topbar titulo={tituloPagina} inicio={inicio} onAbrirMenu={() => setMenuAberto(true)} />
         <main className="mx-auto max-w-6xl p-4 md:p-6">
-          <h1 className="mb-5 text-2xl font-bold text-sidebar">{tituloPagina}</h1>
+          <h1 className="mb-5 text-2xl font-bold text-ink">{tituloPagina}</h1>
           <Outlet />
         </main>
       </div>

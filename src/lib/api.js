@@ -1,3 +1,4 @@
+import { INICIO_DADOS } from './inicioDados'
 import { supabase, usernameToEmail, encerrarSeSessaoMorta } from './supabaseClient'
 
 // ---------- leitura ----------
@@ -244,6 +245,7 @@ export async function fetchReagendamentoCasos({ bkoId, teamId } = {}) {
   let query = supabase
     .from('reagendamento_casos')
     .select(`*, profiles!reagendamento_casos_bko_id_fkey${teamId ? '!inner' : ''}(name, team_id)`)
+    .gte('criado_em', INICIO_DADOS)
     .order('criado_em', { ascending: false })
   if (bkoId) query = query.eq('bko_id', bkoId)
   if (teamId) query = query.eq('profiles.team_id', teamId)
@@ -315,6 +317,7 @@ export async function fetchCustcodesFatura({ bkoId, teamId } = {}) {
   let query = supabase
     .from('fatura_custcodes')
     .select(`*, profiles!fatura_custcodes_bko_id_fkey${teamId ? '!inner' : ''}(name, team_id)`)
+    .gte('enviado_em', INICIO_DADOS)
     .order('enviado_em', { ascending: false })
   if (bkoId) query = query.eq('bko_id', bkoId)
   if (teamId) query = query.eq('profiles.team_id', teamId)

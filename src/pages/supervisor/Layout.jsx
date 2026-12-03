@@ -1,30 +1,26 @@
 import {
-  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, NotebookPen, ClipboardList, MessageCircle } from 'lucide-react'
+  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, ListTodo, Wallet, ExternalLink, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../lib/AuthContext'
 import AppShell from '../../components/ui/AppShell'
 import { SupervisorDataProvider } from '../../lib/SupervisorDataContext'
 
 const NAV_ITEMS = [
-  { to: '/supervisor', label: 'Dashboard', end: true, icon: LayoutDashboard },
-  { to: '/supervisor/comissao', label: 'Comissão', icon: Percent },
-  { to: '/supervisor/comprovantes', label: 'Comprovantes', icon: Receipt },
-  { to: '/supervisor/reagendamentos', label: 'Reagendamentos', icon: CalendarClock },
-  { to: '/supervisor/custcodes', label: 'CustCodes', icon: Hash },
-  { to: '/supervisor/ranking', label: 'Ranking', icon: Trophy },
-  { to: '/supervisor/automacoes', label: 'Automações', icon: Zap },
-  { to: '/supervisor/venda-cnpj', label: 'Consulta CNPJ e venda', icon: PhoneCall },
-  { to: '/supervisor/vendas-desempenho', label: 'Desempenho de vendas', icon: TrendingUp },
+  { to: '/supervisor', label: 'Início', end: true, icon: LayoutDashboard },
   { to: '/supervisor/assistente', label: 'Assistente', icon: MessageCircle, soDe: 'brayan' },
-  { to: '/supervisor/relatorio', label: 'Relatório da equipe', icon: ClipboardList },
-  { to: '/supervisor/meu-relatorio', label: 'Meu relatório', icon: NotebookPen },
-  { to: '/supervisor/configuracoes', label: 'Configurações', icon: Settings },
+  { to: '/supervisor/tarefas', label: 'Tarefas', icon: ListTodo },
+  { to: '/supervisor/comprovantes', label: 'Faturas enviadas', icon: Receipt, grupo: 'Produção da equipe' },
+  { to: '/supervisor/custcodes', label: 'Contestações', icon: Hash, grupo: 'Produção da equipe' },
+  { to: '/supervisor/reagendamentos', label: 'Reagendamentos', icon: CalendarClock, grupo: 'Produção da equipe' },
+  { to: '/supervisor/vendas-desempenho', label: 'Vendas', icon: TrendingUp, grupo: 'Produção da equipe' },
+  { to: '/supervisor/relatorio', label: 'Relatório da equipe', icon: ClipboardList, grupo: 'Resultados' },
+  { to: '/supervisor/comissao', label: 'Comissão da equipe', icon: Percent, grupo: 'Resultados' },
+  { to: '/supervisor/minha-comissao', label: 'Minha comissão', icon: Wallet, grupo: 'Resultados' },
+  { to: '/supervisor/ranking', label: 'Ranking', icon: Trophy, grupo: 'Resultados' },
+  { to: '/supervisor/venda-cnpj', label: 'Consulta CNPJ e venda', icon: PhoneCall, grupo: 'Automações' },
+  { to: '/supervisor/crivo', label: 'Crivo TIM', icon: Zap, grupo: 'Automações' },
+  { to: 'https://p2b-automation-frontend.onrender.com', label: 'P2B (CustCode)', icon: ExternalLink, externo: true, grupo: 'Automações' },
+  { to: '/supervisor/configuracoes', label: 'Configurações', icon: Settings, grupo: 'Conta' },
 ]
-
-// Rotas que existem mas não estão no menu (o Crivo abre pela tela de
-// Automações). Sem isso o título caía em "Dashboard" (10/11/2026).
-const EXTRA_TITULOS = {
-  '/supervisor/crivo': 'Crivo',
-}
 
 export default function SupervisorLayout() {
   const { profile } = useAuth()
@@ -36,7 +32,7 @@ export default function SupervisorLayout() {
         titulo="BKO · Supervisão"
         inicio="/supervisor"
         items={items}
-        extraTitulos={EXTRA_TITULOS}
+        preto={profile?.role === 'supervisor'}
       />
     </SupervisorDataProvider>
   )
