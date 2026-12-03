@@ -1,6 +1,6 @@
 import {
-  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, NotebookPen,
-} from 'lucide-react'
+  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, NotebookPen, ClipboardList, MessageCircle } from 'lucide-react'
+import { useAuth } from '../../lib/AuthContext'
 import AppShell from '../../components/ui/AppShell'
 import { SupervisorDataProvider } from '../../lib/SupervisorDataContext'
 
@@ -14,6 +14,8 @@ const NAV_ITEMS = [
   { to: '/supervisor/automacoes', label: 'Automações', icon: Zap },
   { to: '/supervisor/venda-cnpj', label: 'Consulta CNPJ e venda', icon: PhoneCall },
   { to: '/supervisor/vendas-desempenho', label: 'Desempenho de vendas', icon: TrendingUp },
+  { to: '/supervisor/assistente', label: 'Assistente', icon: MessageCircle, soDe: 'brayan' },
+  { to: '/supervisor/relatorio', label: 'Relatório da equipe', icon: ClipboardList },
   { to: '/supervisor/meu-relatorio', label: 'Meu relatório', icon: NotebookPen },
   { to: '/supervisor/configuracoes', label: 'Configurações', icon: Settings },
 ]
@@ -25,12 +27,15 @@ const EXTRA_TITULOS = {
 }
 
 export default function SupervisorLayout() {
+  const { profile } = useAuth()
+  // Assistente só aparece na matrícula do dono.
+  const items = NAV_ITEMS.filter((i) => !i.soDe || i.soDe === profile?.username)
   return (
     <SupervisorDataProvider>
       <AppShell
         titulo="BKO · Supervisão"
         inicio="/supervisor"
-        items={NAV_ITEMS}
+        items={items}
         extraTitulos={EXTRA_TITULOS}
       />
     </SupervisorDataProvider>

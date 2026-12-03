@@ -11,6 +11,8 @@ import SupervisorAutomacoes from './pages/supervisor/Automacoes'
 import SupervisorVendasDesempenho from './pages/supervisor/VendasDesempenho'
 import SupervisorComprovantes from './pages/supervisor/Comprovantes'
 import SupervisorReagendamentos from './pages/supervisor/Reagendamentos'
+import SupervisorRelatorioEquipe from './pages/supervisor/RelatorioEquipe'
+import SupervisorAssistente from './pages/supervisor/Assistente'
 import SupervisorCustCodes from './pages/supervisor/CustCodes'
 
 import BkoLayout from './pages/bko/Layout'
@@ -19,6 +21,7 @@ import BkoComissao from './pages/bko/Comissao'
 import BkoFaturas from './pages/bko/Faturas'
 import BkoComprovantes from './pages/bko/Comprovantes'
 import BkoReagendamentos from './pages/bko/Reagendamentos'
+import BkoAssistente from './pages/bko/Assistente'
 import BkoCustCode from './pages/bko/CustCode'
 import Ranking from './pages/Ranking'
 import MeuRelatorio from './pages/MeuRelatorio'
@@ -54,6 +57,8 @@ export default function App() {
         <Route path="automacoes" element={<SupervisorAutomacoes />} />
         <Route path="venda-cnpj" element={<OperacaoVendaCnpj />} />
         <Route path="vendas-desempenho" element={<SupervisorVendasDesempenho />} />
+        <Route path="assistente" element={<SupervisorAssistente />} />
+        <Route path="relatorio" element={<SupervisorRelatorioEquipe />} />
         <Route path="meu-relatorio" element={<MeuRelatorio />} />
         <Route path="configuracoes" element={<SupervisorConfiguracoes />} />
       </Route>
@@ -70,6 +75,7 @@ export default function App() {
         <Route path="faturas" element={<BkoFaturas />} />
         <Route path="comprovantes" element={<BkoComprovantes />} />
         <Route path="reagendamentos" element={<BkoReagendamentos />} />
+        <Route path="assistente" element={<BkoAssistente />} />
         <Route path="custcode" element={<BkoCustCode />} />
         <Route path="ranking" element={<Ranking />} />
         <Route path="comissao" element={<BkoComissao />} />
