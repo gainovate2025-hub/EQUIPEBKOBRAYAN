@@ -163,7 +163,7 @@ export default function Assistente() {
   if (profile?.username !== 'brayan') return <Navigate to="/supervisor" replace />
   return (
     <Chat
-      saudacao={'Oi, Brayan. Para montar o relatório, escreva e mande os prints. Exemplo:\n\nMaria 10 faturas, Pedro 5\nIcaro 60 reagendamentos\nAviso: Lucas sem WhatsApp\n\nEu monto, você confere e toca em Salvar. Também respondo com os números do painel.'}
+      saudacao={'Oi, Brayan. Para montar o relatório, escreva e mande os prints. Exemplo:\n\nMaria 10 faturas, Pedro 5\nAna 60 reagendamentos\nAviso: Lucas sem WhatsApp\n\nEu monto, você confere e toca em Salvar. Também respondo com os números do painel.'}
       sugestoes={SUGESTOES}
       responder={responder}
       comPrints
