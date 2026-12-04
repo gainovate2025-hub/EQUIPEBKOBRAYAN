@@ -9,7 +9,8 @@ import CampoTim from '../components/ui/CampoTim'
 // login-rsa-codigo). As extensões (P2B, Crivo, Portal) já pegam o código
 // sozinhas e fazem o login — ninguém digita nada. Esta tela é só um atalho
 // pra ver o código de uma matrícula na hora (conferência / login manual de
-// emergência). Precisa da "chave do RSA", que fica guardada só neste PC.
+// emergência). A "chave do RSA" fica guardada só neste PC e só é pedida
+// uma vez; depois é só clicar em "Puxar código".
 
 const CHAVE_MATRICULA = 'login_rsa_matricula'
 const CHAVE_RSA = 'login_rsa_chave'
@@ -26,6 +27,7 @@ export default function LoginRsa() {
   const { profile } = useAuth()
   const [matricula, setMatricula] = useState(() => lerSalvo(CHAVE_MATRICULA))
   const [chave, setChave] = useState(() => lerSalvo(CHAVE_RSA))
+  const [pedirChave, setPedirChave] = useState(() => !lerSalvo(CHAVE_RSA))
   const [estado, setEstado] = useState(null) // null | 'gerando' | { erro } | { codigo, expira }
   const [faltam, setFaltam] = useState(0)
   const [copiado, setCopiado] = useState(false)
@@ -45,19 +47,21 @@ export default function LoginRsa() {
   // Conta regressiva até o código trocar.
   useEffect(() => {
     if (!estado?.codigo) return undefined
-    const tic = () => {
-      const s = Math.max(0, Math.round((estado.expira - Date.now()) / 1000))
-      setFaltam(s)
-    }
+    const tic = () => setFaltam(Math.max(0, Math.round((estado.expira - Date.now()) / 1000)))
     tic()
     const id = setInterval(tic, 1000)
     return () => clearInterval(id)
   }, [estado])
 
-  async function gerar(e) {
+  useEffect(() => () => clearTimeout(temporizador.current), [])
+
+  async function puxar(e) {
     e?.preventDefault()
     if (!matricula.trim()) return setEstado({ erro: 'Informe a matrícula.' })
-    if (!chave.trim()) return setEstado({ erro: 'Informe a chave do RSA (ela libera a geração do código).' })
+    if (!chave.trim()) {
+      setPedirChave(true)
+      return setEstado({ erro: 'Cole a chave do RSA uma vez (depois é só o botão).' })
+    }
     clearTimeout(temporizador.current)
     setCopiado(false)
     setEstado('gerando')
@@ -74,6 +78,7 @@ export default function LoginRsa() {
       })
       const j = await res.json().catch(() => ({}))
       if (!res.ok) {
+        if (res.status === 401) setPedirChave(true)
         const msg =
           res.status === 401 ? 'Chave do RSA errada.'
           : res.status === 404 ? 'Essa matrícula não está cadastrada no servidor do RSA.'
@@ -81,17 +86,15 @@ export default function LoginRsa() {
           : j.error || 'Não deu pra gerar o código agora.'
         return setEstado({ erro: msg })
       }
+      setPedirChave(false)
       const expira = Date.now() + (Number(j.expira_em_s) || 0) * 1000
       setEstado({ codigo: j.codigo, expira })
-      // Gera o próximo sozinho quando este vencer (fica sempre válido na tela).
-      const ms = Math.max(1000, expira - Date.now() + 500)
-      temporizador.current = setTimeout(() => gerar(), ms)
+      // Já puxa o próximo sozinho quando este vencer (fica sempre válido).
+      temporizador.current = setTimeout(() => puxar(), Math.max(1000, expira - Date.now() + 500))
     } catch {
       setEstado({ erro: 'Sem conexão com o servidor. Tente de novo.' })
     }
   }
-
-  useEffect(() => () => clearTimeout(temporizador.current), [])
 
   async function copiar() {
     if (!estado?.codigo) return
@@ -110,30 +113,32 @@ export default function LoginRsa() {
       </p>
 
       <Secao titulo="Gerar código do RSA" icone={KeyRound}>
-        <form onSubmit={gerar} className="flex flex-col gap-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <CampoTim label="Matrícula" obrigatorio>
+        <form onSubmit={puxar} className="flex flex-col gap-3">
+          <CampoTim label="Matrícula" obrigatorio>
+            <input
+              className="field-input max-w-xs"
+              placeholder="Ex: T1234567"
+              value={matricula}
+              onChange={(e) => setMatricula(e.target.value.trim())}
+            />
+          </CampoTim>
+
+          {pedirChave && (
+            <CampoTim label="Chave do RSA (só a 1ª vez)">
               <input
-                className="field-input"
-                placeholder="Ex: T1234567"
-                value={matricula}
-                onChange={(e) => setMatricula(e.target.value.trim())}
-              />
-            </CampoTim>
-            <CampoTim label="Chave do RSA" obrigatorio>
-              <input
-                className="field-input"
+                className="field-input max-w-xs"
                 type="password"
                 autoComplete="off"
-                placeholder="a chave liberada pra equipe"
+                placeholder="cole a chave liberada pra equipe"
                 value={chave}
                 onChange={(e) => setChave(e.target.value)}
               />
             </CampoTim>
-          </div>
+          )}
+
           <button type="submit" className="btn-primary self-start px-6" disabled={estado === 'gerando'}>
             {estado === 'gerando' ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
-            Gerar código
+            Puxar código
           </button>
         </form>
 
@@ -155,9 +160,19 @@ export default function LoginRsa() {
           </p>
         )}
 
+        {!pedirChave && (
+          <button
+            type="button"
+            onClick={() => setPedirChave(true)}
+            className="mt-3 self-start text-xs text-muted underline"
+          >
+            trocar a chave do RSA
+          </button>
+        )}
+
         <p className="tim-info mt-4">
           <Info size={17} className="mt-0.5 shrink-0 text-brand-500" />
-          A chave fica guardada só neste computador. O código troca a cada minuto; esta tela já gera o próximo sozinha.
+          A chave fica guardada só neste computador. O código troca a cada minuto; esta tela já puxa o próximo sozinha.
         </p>
       </Secao>
 
