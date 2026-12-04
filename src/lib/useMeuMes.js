@@ -11,7 +11,7 @@ export function useMeuMes(userId) {
     const ini = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
     supabase
       .from('relatorios_pessoais')
-      .select('contestacoes, faturas, reagendamentos')
+      .select('data, contestacoes, faturas, reagendamentos')
       .eq('user_id', userId)
       .gte('data', ini)
       .then(({ data, error }) => {
@@ -20,8 +20,10 @@ export function useMeuMes(userId) {
           contest: t.contest + (l.contestacoes || 0),
           faturas: t.faturas + (l.faturas || 0),
           resched: t.resched + (l.reagendamentos || 0),
-        }), { contest: 0, faturas: 0, resched: 0 })
-        const commission = s.contest * 2 + s.faturas * 2 + s.resched * 1
+          // Fatura vale R$3 desde 04/12/2026 (antes, R$2).
+          valorFaturas: t.valorFaturas + (l.faturas || 0) * (l.data >= '2026-12-04' ? 3 : 2),
+        }), { contest: 0, faturas: 0, resched: 0, valorFaturas: 0 })
+        const commission = s.contest * 2 + s.valorFaturas + s.resched * 1
         setEu({ ...s, commission, temAlgo: (data || []).length > 0, ativo: true })
       })
   }, [userId])

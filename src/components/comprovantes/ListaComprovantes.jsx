@@ -116,7 +116,7 @@ export default function ListaComprovantes({ somenteUsuarioId = null, mostrarPess
   async function excluir(ids) {
     if (ids.length === 0) return
     const texto = ids.length === 1 ? 'este comprovante' : `estes ${ids.length} comprovantes`
-    if (!window.confirm(`Excluir ${texto}? Some o arquivo e desconta -1 fatura e -R$2 da comissão de quem enviou (por comprovante; os que estão aguardando comprovante não descontam nada). Não dá pra desfazer.`)) return
+    if (!window.confirm(`Excluir ${texto}? Some o arquivo e desconta -1 fatura e o valor da comissão de quem enviou (R$3 por comprovante desde 04/12, R$2 antes; os que estão aguardando comprovante não descontam nada). Não dá pra desfazer.`)) return
     setExcluindo(true)
     setErro('')
     setAviso('')

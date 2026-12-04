@@ -44,7 +44,7 @@ export default function BkoComprovantes() {
       e.target.reset()
       showToast(semComprovante
         ? 'CUSTCODE enviado. Fica aguardando comprovante e só conta na comissão quando você anexar.'
-        : 'Comprovante enviado. Já contou +R$2 na comissão.')
+        : 'Comprovante enviado. Já contou +R$3 na comissão.')
       setSemComprovante(false)
       setVersao((v) => v + 1)
     } catch (err) {
@@ -106,7 +106,7 @@ export default function BkoComprovantes() {
         userId={user?.id}
         recarregarQuando={versao}
         onAnexou={() => {
-          showToast('Comprovante anexado. Agora contou +R$2 na comissão.')
+          showToast('Comprovante anexado. Agora contou +R$3 na comissão.')
           setVersao((v) => v + 1)
         }}
       />
