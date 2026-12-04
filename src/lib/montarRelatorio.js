@@ -49,6 +49,11 @@ export function entenderRelatorio(texto, team) {
         else if (pessoas.length === 1) { pessoa = pessoas[0]; if (tp) tipo = tp }
         continue
       }
+      // Linha de cabeçalho/total, ex.: "Contestações: 80" (o mesmo formato
+      // que o relatório gera). Define o tipo das linhas seguintes; o número
+      // é só a soma, então ignora e segue — assim dá pra colar um relatório
+      // pronto de volta e só editar os números.
+      if (tp && !pessoas.length) { tipo = tp; tipoTitulo = tp; pessoa = null; continue }
       if (pessoas.length > 1) { r.duvidas.push(`"${t}": serve para ${pessoas.map((p) => p.name).join(' ou ')}`); pessoa = null; continue }
       if (pessoas.length) pessoa = pessoas[0]
       else if (!pessoa) { r.duvidas.push(`"${t}": não achei a pessoa`); continue }
