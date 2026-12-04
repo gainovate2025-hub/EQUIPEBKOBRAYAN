@@ -524,7 +524,7 @@ function DadoEmpresa({ label, valor }) {
 // cartão. Na portabilidade, a 2ª fileira tem titular PF/PJ, CPF/CNPJ e
 // nome/razão social (áudios do Will, 19/11/2026). Sem DDD e sem "Plano de
 // voz ilimitado".
-function LinhaVendida({ numeroDaLinha, linha, atualizar, consultar, remover, podeRemover, repeteLinha, cpfRepeteLinha, cpfTelefone }) {
+function LinhaVendida({ numeroDaLinha, linha, atualizar, consultar, remover, podeRemover, repeteLinha, cpfRepeteLinha, cpfTelefone, clienteNome, clienteCpf, clienteNumero }) {
   function set(campo, valor) {
     atualizar(linha.id, { [campo]: valor })
   }
@@ -558,9 +558,27 @@ function LinhaVendida({ numeroDaLinha, linha, atualizar, consultar, remover, pod
   // linha já vem com o telefone do cartão CNPJ. Linha nova só ignora o
   // número na hora de salvar.
   function mudarTipo(tipo) {
-    set('tipo', tipo)
-    if (tipo === 'portabilidade' && linha.numero.length === 11 && linha.numero !== linha.numeroConsultado) {
-      consultar(linha.id, linha.numero)
+    if (tipo !== 'portabilidade') {
+      set('tipo', tipo)
+      return
+    }
+    // Regra (Brayan, dez/2026): ao escolher Portabilidade, a linha já vem com
+    // o número e o titular (CPF + nome) dos Dados do cliente — a pessoa é o
+    // titular. Só preenche o que estiver vazio, pra não apagar o que já foi
+    // digitado; tudo é editável depois.
+    const numero = linha.numero || soDigitos(clienteNumero).slice(0, 11)
+    const numeroMudou = numero !== linha.numero
+    const patch = {
+      tipo,
+      numero,
+      titularTipo: 'pf',
+      titularCpf: linha.titularCpf || soDigitos(clienteCpf).slice(0, 11),
+      titularNomePf: linha.titularNomePf || (clienteNome || '').trim(),
+    }
+    if (numeroMudou) Object.assign(patch, { numeroConsultado: null, operadora: null, operadoraBruta: null, portado: null, erroOperadora: null })
+    atualizar(linha.id, patch)
+    if (numero.length === 11 && (numeroMudou || numero !== linha.numeroConsultado)) {
+      consultar(linha.id, numero)
     }
   }
 
@@ -1210,6 +1228,9 @@ export default function VendaCnpj() {
                   repeteLinha={numerosRepetidos.get(i) || 0}
                   cpfRepeteLinha={cpfsRepetidos.get(i) || 0}
                   cpfTelefone={l.titularTipo === 'pf' && cpfEhTelefone(l.titularCpf, telefones)}
+                  clienteNome={nomeCliente}
+                  clienteCpf={cpfCliente}
+                  clienteNumero={telefoneCliente}
                 />
               ))}
             </div>

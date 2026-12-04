@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, ListTodo, Wallet, ExternalLink, ClipboardList, MessageCircle } from 'lucide-react'
+  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, KeyRound, ListTodo, Wallet, ExternalLink, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../lib/AuthContext'
 import AppShell from '../../components/ui/AppShell'
 import { SupervisorDataProvider } from '../../lib/SupervisorDataContext'
@@ -19,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/supervisor/venda-cnpj', label: 'Consulta CNPJ e venda', icon: PhoneCall, grupo: 'Automações' },
   { to: '/supervisor/crivo', label: 'Crivo TIM', icon: Zap, grupo: 'Automações' },
   { to: 'https://p2b-automation-frontend.onrender.com', label: 'P2B (CustCode)', icon: ExternalLink, externo: true, grupo: 'Automações' },
+  { to: '/supervisor/login-rsa', label: 'Login automático', icon: KeyRound, grupo: 'Automações' },
   { to: '/supervisor/configuracoes', label: 'Configurações', icon: Settings, grupo: 'Conta' },
 ]
 

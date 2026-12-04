@@ -1,8 +1,9 @@
-import { Search, Settings } from 'lucide-react'
+import { Search, Settings, KeyRound } from 'lucide-react'
 import AppShell from '../../components/ui/AppShell'
 
 const NAV_ITEMS = [
   { to: '/operacao', label: 'Consultas', end: true, icon: Search },
+  { to: '/operacao/login-rsa', label: 'Login automático', icon: KeyRound },
   { to: '/operacao/configuracoes', label: 'Configurações', icon: Settings },
 ]
 
