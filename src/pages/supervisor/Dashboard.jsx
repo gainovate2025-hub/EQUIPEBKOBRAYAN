@@ -67,7 +67,7 @@ export default function SupervisorDashboard() {
 
   // 26/11/2026 (Brayan): o que ele mesmo faz (lançado no "Meu relatório"
   // deste mês) conta no total da equipe. Vale igual BKO: contestação R$2,
-  // fatura R$3 (R$2 até 03/12/2026), reagendamento R$1.
+  // fatura R$3 (os antigos, de antes de 07/12/2026, valem R$2), reagendamento R$1.
   const totals = useMemo(() => ({
     ...totaisBkos,
     contest: totaisBkos.contest + eu.contest,

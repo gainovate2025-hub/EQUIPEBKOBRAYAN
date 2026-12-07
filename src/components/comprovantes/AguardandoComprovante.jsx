@@ -6,7 +6,7 @@ import Secao from '../ui/Secao'
 
 // CUSTCODEs que o BKO mandou sem comprovante (24/11/2026, migration_077).
 // Aparecem aqui de qualquer dia até ele anexar o arquivo; ao anexar, conta
-// +1 fatura e +R$3 na comissão (R$2 até 03/12/2026).
+// +1 fatura e +R$3 na comissão (os antigos, de antes de 07/12/2026, valem R$2).
 
 function dataHora(iso) {
   return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '')

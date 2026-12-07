@@ -20,8 +20,8 @@ export function useMeuMes(userId) {
           contest: t.contest + (l.contestacoes || 0),
           faturas: t.faturas + (l.faturas || 0),
           resched: t.resched + (l.reagendamentos || 0),
-          // Fatura vale R$3 desde 04/12/2026 (antes, R$2).
-          valorFaturas: t.valorFaturas + (l.faturas || 0) * (l.data >= '2026-12-04' ? 3 : 2),
+          // Fatura vale R$3 desde 07/12/2026 (antes, R$2).
+          valorFaturas: t.valorFaturas + (l.faturas || 0) * (l.data >= '2026-12-07' ? 3 : 2),
         }), { contest: 0, faturas: 0, resched: 0, valorFaturas: 0 })
         const commission = s.contest * 2 + s.valorFaturas + s.resched * 1
         setEu({ ...s, commission, temAlgo: (data || []).length > 0, ativo: true })

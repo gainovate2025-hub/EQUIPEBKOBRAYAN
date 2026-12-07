@@ -1,54 +1,39 @@
 -- Comprovante de fatura passa a valer R$ 3 na comissão (pedido do Brayan
--- em 04/12/2026: "as comissões enviadas hoje, a partir de hoje, no BKO da
--- fatura só, valem 3 reais").
---   * conta a partir de 04/12/2026 (horário de São Paulo), inclusive os que
---     já foram enviados hoje antes desta migration: eles ganham +R$ 1;
---   * os de antes de 04/12 continuam valendo R$ 2;
+-- em 04/12/2026; em 07/12: "os antigos deles pode deixar 2").
+--   * só os comprovantes que contarem DEPOIS de rodar esta migration valem
+--     R$ 3; todos os que já contaram continuam valendo R$ 2 (sem acerto);
 --   * excluir desconta o que aquele comprovante valeu (R$ 3 ou R$ 2);
 --   * contestação, reagendamento e portabilidade não mudam.
--- Rode no SQL Editor do Supabase. Seguro rodar mais de uma vez (o acerto
--- de hoje só é aplicado uma vez).
+-- Rode no SQL Editor do Supabase. Seguro rodar mais de uma vez (a hora de
+-- início dos R$ 3 é gravada só na primeira vez).
 
--- Quanto vale um comprovante, pelo dia em que passou a contar.
-create or replace function public.valor_comprovante(p_contou_em timestamptz)
-returns numeric
-language sql
-immutable
-as $$
-  select case when p_contou_em >= timestamptz '2026-12-04 00:00:00-03' then 3 else 2 end::numeric
-$$;
-
--- 1) Acerto dos que já contaram hoje com R$ 2: +R$ 1 cada (uma vez só).
+-- Guarda a hora em que os R$ 3 começaram a valer.
 create table if not exists public.ajustes_aplicados (
   nome text primary key,
   aplicado_em timestamptz not null default now()
 );
 revoke all on public.ajustes_aplicados from anon, authenticated;
+grant all on public.ajustes_aplicados to service_role;
 
-do $$
-declare r record;
-begin
-  insert into public.ajustes_aplicados (nome) values ('comprovante_vale_3_hoje')
-  on conflict (nome) do nothing;
-  if not found then
-    return;
-  end if;
-  for r in
-    select user_id, count(*)::int as qtd
-    from public.comprovantes_fatura
-    where arquivo_path is not null
-      and coalesce(comprovado_em, enviado_em) >= timestamptz '2026-12-04 00:00:00-03'
-    group by user_id
-  loop
-    update public.performance
-    set commission = commission + r.qtd,
-        updated_at = now()
-    where user_id = r.user_id;
-  end loop;
-end;
+insert into public.ajustes_aplicados (nome) values ('comprovante_vale_3')
+on conflict (nome) do nothing;
+
+-- Quanto vale um comprovante, pela hora em que passou a contar.
+create or replace function public.valor_comprovante(p_contou_em timestamptz)
+returns numeric
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case
+    when p_contou_em >= coalesce(
+      (select aplicado_em from public.ajustes_aplicados where nome = 'comprovante_vale_3'),
+      'infinity'::timestamptz)
+    then 3 else 2 end::numeric
 $$;
 
--- 2) Enviar comprovante (com arquivo): +1 fatura e +R$ 3.
+-- 1) Enviar comprovante (com arquivo): +1 fatura e +R$ 3.
 create or replace function public.registrar_comprovante_fatura(
   p_arquivo_path text,
   p_arquivo_url text,
@@ -106,7 +91,7 @@ $$;
 revoke execute on function public.registrar_comprovante_fatura(text, text, text, text) from public, anon;
 grant execute on function public.registrar_comprovante_fatura(text, text, text, text) to authenticated;
 
--- 3) Anexar o comprovante num que estava aguardando: +1 fatura e +R$ 3.
+-- 2) Anexar o comprovante num que estava aguardando: +1 fatura e +R$ 3.
 create or replace function public.anexar_comprovante_fatura(
   p_id uuid,
   p_arquivo_path text,
@@ -171,7 +156,7 @@ $$;
 revoke execute on function public.anexar_comprovante_fatura(uuid, text, text) from public, anon;
 grant execute on function public.anexar_comprovante_fatura(uuid, text, text) to authenticated;
 
--- 4) Excluir: desconta o que cada comprovante valeu (aguardando não contou).
+-- 3) Excluir: desconta o que cada comprovante valeu (aguardando não contou).
 create or replace function public.excluir_comprovantes_fatura(p_ids uuid[])
 returns setof text
 language plpgsql
