@@ -25,6 +25,7 @@ import BkoCustCode from './pages/bko/CustCode'
 import Ranking from './pages/Ranking'
 import SupervisorMinhaComissao from './pages/supervisor/MinhaComissao'
 import SupervisorTarefas from './pages/supervisor/Tarefas'
+import Erros from './pages/Erros'
 import LoginRsa from './pages/LoginRsa'
 
 import OperacaoLayout from './pages/operacao/Layout'
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="meu-relatorio" element={<Navigate to="/supervisor/tarefas" replace />} />
         <Route path="configuracoes" element={<SupervisorConfiguracoes />} />
         <Route path="login-rsa" element={<LoginRsa />} />
+        <Route path="erros" element={<Erros />} />
       </Route>
 
       <Route
@@ -84,6 +86,7 @@ export default function App() {
         <Route path="ranking" element={<Ranking />} />
         <Route path="comissao" element={<BkoComissao />} />
         <Route path="login-rsa" element={<LoginRsa />} />
+        <Route path="erros" element={<Erros />} />
       </Route>
 
       <Route
@@ -97,6 +100,7 @@ export default function App() {
         <Route index element={<OperacaoConsultaUnificada />} />
         <Route path="configuracoes" element={<OperacaoConfiguracoes />} />
         <Route path="login-rsa" element={<LoginRsa />} />
+        <Route path="erros" element={<Erros />} />
       </Route>
 
       <Route

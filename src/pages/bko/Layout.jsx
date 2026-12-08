@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Receipt, FileCheck2, CalendarClock, Trophy, Percent, Hash, KeyRound, MessageCircle,
+  LayoutDashboard, Receipt, FileCheck2, CalendarClock, Trophy, Percent, Hash, KeyRound, MessageCircle, Bug,
 } from 'lucide-react'
 import { useAuth } from '../../lib/AuthContext'
 import AppShell from '../../components/ui/AppShell'
@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { to: '/bko/comissao', label: 'Minha comissão', icon: Percent, grupo: 'Meus resultados' },
   { to: '/bko/ranking', label: 'Ranking', icon: Trophy, grupo: 'Meus resultados' },
   { to: '/bko/login-rsa', label: 'Login automático', icon: KeyRound, grupo: 'Ferramentas' },
+  { to: '/bko/erros', label: 'ERROS', icon: Bug, grupo: 'Ferramentas' },
 ]
 
 export default function BkoLayout() {
