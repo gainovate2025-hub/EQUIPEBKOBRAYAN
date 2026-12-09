@@ -29,7 +29,7 @@ const SITUACOES_FATURA = [
   { valor: 'comprovante', planilha: 'AGUARDANDO COMPROVANTE', rotulo: 'Aguardando comprovante', cor: 'bg-orange-500 text-black border-orange-600' },
   { valor: 'promessa', planilha: 'PROMESSA DE PAGAMENTO', rotulo: 'Promessa de pagamento', cor: 'bg-orange-500 text-black border-orange-600' },
   { valor: 'nao_atendeu', planilha: 'CLIENTE NAO ATENDEU', rotulo: 'Cliente não atendeu', cor: 'bg-yellow-300 text-black border-yellow-400' },
-  { valor: 'recusa', planilha: 'SE RECUSA PAGAR', rotulo: 'Cliente se recusa a pagar', cor: 'bg-red-600 text-white border-red-700' },
+  { valor: 'recusa', planilha: 'CLIENTE RECUSA A PAGAR', rotulo: 'Cliente se recusa a pagar', cor: 'bg-red-600 text-white border-red-700' },
 ]
 
 const SITUACOES_CONTESTACAO = [
