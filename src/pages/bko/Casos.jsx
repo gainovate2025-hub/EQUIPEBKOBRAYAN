@@ -234,6 +234,10 @@ export default function BkoCasos({ supervisor = false }) {
     try {
       const r = await gravarCasoPlanilha({ tipo, linha: l.linha, custcode: l.custcode, valores })
       trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}) })
+      // A função diz se pintou a célula; se não pintou, avisa o porquê.
+      if (r.pintura && r.pintura !== 'sem situação' && !r.pintura.startsWith('ok')) {
+        showToast(`Gravou, mas não pintou a célula: ${r.pintura}`, 'error')
+      }
     } catch (e) {
       trocar(antes)
       showToast(e.message || 'Não consegui gravar na planilha.', 'error')

@@ -239,8 +239,9 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
   const meta = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties(sheetId,title)`,
     { headers: { Authorization: `Bearer ${token}` } })
   if (!meta.ok) throw new Error(`Sheets API ${meta.status}: ${await meta.text()}`)
-  const folha = ((await meta.json()).sheets || []).find((s) => normTexto(s.properties.title) === normTexto(aba))
-  if (!folha) return
+  const folhas = (await meta.json()).sheets || []
+  const folha = folhas.find((s) => normTexto(s.properties.title) === normTexto(aba))
+  if (!folha) return `não achei a aba ${aba} (tem: ${folhas.map((s) => s.properties.title).join(', ')})`
   const resp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -250,7 +251,8 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
       fields: 'userEnteredFormat.backgroundColor',
     } }] }),
   })
-  if (!resp.ok) throw new Error(`Sheets API ${resp.status}: ${await resp.text()}`)
+  if (!resp.ok) return `Sheets API ${resp.status}: ${(await resp.text()).slice(0, 300)}`
+  return `ok (aba ${folha.properties.sheetId}, linha ${linha}, coluna ${letraColuna(coluna)})`
 }
 
 // Grava um caso: acha a linha pelo CUSTCODE (coluna AB) — confere a linha que
@@ -304,13 +306,16 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
     por(col.obs, valores.obs)
   }
   if (dados.length) await gravarVarios(token, spreadsheetId, dados)
-  // Pinta a célula da situação com a cor certa.
+  // Pinta a célula da situação com a cor certa (o resultado volta em "pintura").
+  let pintura = 'sem situação'
   if (valores.situacao !== undefined) {
     const colunaSit = tipo === 'fatura' ? col.resumo : col.acao
     const cor = corDaSituacao(valores.situacao)
-    if (colunaSit >= 0 && cor) await pintarCelula(token, spreadsheetId, aba, linhaCerta, colunaSit, cor)
+    if (colunaSit < 0) pintura = 'coluna da situação não achada'
+    else if (!cor) pintura = 'situação sem cor'
+    else pintura = await pintarCelula(token, spreadsheetId, aba, linhaCerta, colunaSit, cor)
   }
-  return { linha: linhaCerta, ...carimbo, mudancas, custcodeAchado: alvo }
+  return { linha: linhaCerta, ...carimbo, mudancas, custcodeAchado: alvo, pintura }
 }
 
 Deno.serve(async (req) => {
