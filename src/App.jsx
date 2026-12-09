@@ -22,6 +22,8 @@ import BkoComprovantes from './pages/bko/Comprovantes'
 import BkoReagendamentos from './pages/bko/Reagendamentos'
 import BkoAssistente from './pages/bko/Assistente'
 import BkoCustCode from './pages/bko/CustCode'
+import BkoCasos from './pages/bko/Casos'
+import SupervisorProducaoBkos from './pages/supervisor/ProducaoBkos'
 import Ranking from './pages/Ranking'
 import SupervisorMinhaComissao from './pages/supervisor/MinhaComissao'
 import SupervisorTarefas from './pages/supervisor/Tarefas'
@@ -40,6 +42,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      {import.meta.env.DEV && (
+        <Route path="/demo/casos" element={<div className="tema-preto min-h-screen bg-paper p-6"><BkoCasos meuNome="Ana" /></div>} />
+      )}
 
       <Route
         path="/supervisor"
@@ -59,6 +64,7 @@ export default function App() {
         <Route path="automacoes" element={<Navigate to="/supervisor/crivo" replace />} />
         <Route path="venda-cnpj" element={<OperacaoVendaCnpj />} />
         <Route path="vendas-desempenho" element={<SupervisorVendasDesempenho />} />
+        <Route path="relatorio-comissao" element={<SupervisorProducaoBkos />} />
         <Route path="assistente" element={<SupervisorAssistente />} />
         <Route path="relatorio" element={<SupervisorRelatorioEquipe />} />
         <Route path="minha-comissao" element={<SupervisorMinhaComissao />} />
@@ -83,6 +89,7 @@ export default function App() {
         <Route path="reagendamentos" element={<BkoReagendamentos />} />
         <Route path="assistente" element={<BkoAssistente />} />
         <Route path="custcode" element={<BkoCustCode />} />
+        <Route path="casos" element={<BkoCasos />} />
         <Route path="ranking" element={<Ranking />} />
         <Route path="comissao" element={<BkoComissao />} />
         <Route path="login-rsa" element={<LoginRsa />} />
