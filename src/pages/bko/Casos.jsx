@@ -235,8 +235,10 @@ export default function BkoCasos({ supervisor = false }) {
       const r = await gravarCasoPlanilha({ tipo, linha: l.linha, custcode: l.custcode, valores })
       trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}) })
       // A função diz se pintou a célula; se não pintou, avisa o porquê.
-      if (r.pintura && r.pintura !== 'sem situação' && !r.pintura.startsWith('ok')) {
-        showToast(`Gravou, mas não pintou a célula: ${r.pintura}`, 'error')
+      // TEMPORÁRIO (09/12): mostra sempre o resultado da pintura, pra achar o problema da cor.
+      if (valores.situacao !== undefined) {
+        if (!r.pintura) showToast('Pintura: a função publicada é a antiga (sem pintura).', 'error')
+        else showToast(`Pintura: ${r.pintura}`, r.pintura.startsWith('ok') ? 'success' : 'error')
       }
     } catch (e) {
       trocar(antes)
