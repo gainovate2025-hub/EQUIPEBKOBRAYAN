@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Receipt, Hash, CalendarClock } from 'lucide-react'
+import { Receipt, CalendarClock } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
 import { useSupervisorData } from '../../lib/SupervisorDataContext'
 import { fmtMoney } from '../../lib/helpers'
 
 // "Relatório e comissão" (09/12/2026): produção de cada BKO num tipo só
-// (fatura, contestação ou reagendamento) — hoje e no mês — e quanto isso dá
+// (fatura ou reagendamento; contestação o Brayan lança no mês) — hoje e no mês — e quanto isso dá
 // de comissão no mês. Só na equipe de contestação (a do Isaque não vê).
-// Valores: fatura R$3 (antes de 07/12/2026, R$2), contestação ainda sem
-// valor (não conta as marcadas "refazer"), reagendamento R$1. A comissão total oficial
+// Valores: fatura R$3 (antes de 07/12/2026, R$2), reagendamento R$1. A comissão total oficial
 // continua sendo a de "Comissão da equipe".
 
 const TIPOS = [
   { id: 'fatura', rotulo: 'Fatura', icone: Receipt },
-  { id: 'contestacao', rotulo: 'Contestação', icone: Hash },
   { id: 'reagendamento', rotulo: 'Reagendamento', icone: CalendarClock },
 ]
 
@@ -31,12 +29,6 @@ async function carregar(tipo, inicioMes) {
       const dia = diaSP(x.comprovado_em || x.enviado_em)
       return { quem: x.user_id, dia, qtd: 1, valor: dia >= '2026-12-07' ? 3 : 2 }
     })
-  }
-  if (tipo === 'contestacao') {
-    const { data, error } = await supabase.from('fatura_custcodes')
-      .select('bko_id, enviado_em, status').gte('enviado_em', ini)
-    if (error) throw error
-    return data.filter((x) => x.status !== 'refazer').map((x) => ({ quem: x.bko_id, dia: diaSP(x.enviado_em), qtd: 1, valor: 0 }))
   }
   const { data, error } = await supabase.from('reagendamento_casos')
     .select('bko_id, criado_em, quantidade').gte('criado_em', ini)
@@ -82,9 +74,7 @@ export default function ProducaoBkos() {
   const total = linhas.reduce((t, l) => ({ hoje: t.hoje + l.hoje, mes: t.mes + l.mes, comissao: t.comissao + l.comissao }), { hoje: 0, mes: 0, comissao: 0 })
   const maior = linhas[0]?.mes || 0
   const nomeTipo = TIPOS.find((t) => t.id === tipo).rotulo
-  // Contestação ainda não tem valor de comissão definido (Brayan, 09/12).
-  const semValor = tipo === 'contestacao'
-  const dinheiro = (v) => (semValor ? '—' : fmtMoney(v))
+  const dinheiro = fmtMoney
 
   return (
     <div className="flex flex-col gap-5">
@@ -140,7 +130,7 @@ export default function ProducaoBkos() {
         </div>
       )}
       <p className="text-xs text-muted">
-        Fatura R$3 (as de antes de 07/12 valem R$2) · reagendamento R$1 · contestação ainda sem valor. Sem extras e ajustes manuais.
+        Fatura R$3 (as de antes de 07/12 valem R$2) · reagendamento R$1. Sem extras e ajustes manuais.
       </p>
     </div>
   )
