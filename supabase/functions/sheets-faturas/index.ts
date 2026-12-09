@@ -388,6 +388,10 @@ Deno.serve(async (req) => {
       const r = await gravarCaso(token, idCasos, cfg.aba_nome, corpo, normTexto(perfil.name))
       // Histórico de 30 dias (se a tabela não existir ainda, não trava a gravação).
       const { mudancas, custcodeAchado, ...resto } = r
+      // Anota o resultado da pintura no histórico (pra conferir a cor).
+      if (corpo.valores?.situacao !== undefined) {
+        mudancas.push({ campo: 'pintura', antes: '', depois: String(r.pintura || '') })
+      }
       if (mudancas.length) {
         await admin.from('casos_historico').insert(mudancas.map((m) => ({
           user_id: user.id, bko_nome: perfil.name, aba: cfg.aba_nome, tipo: corpo.tipo,
