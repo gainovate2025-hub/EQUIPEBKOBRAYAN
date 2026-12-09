@@ -34,7 +34,7 @@ export default function SupervisorLayout() {
         titulo="BKO · Supervisão"
         inicio="/supervisor"
         items={items}
-        preto={profile?.role === 'supervisor'}
+        preto={profile?.role === 'supervisor' || profile?.role === 'lider'}
       />
     </SupervisorDataProvider>
   )
