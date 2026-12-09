@@ -134,6 +134,141 @@ async function listarAbas(token, spreadsheetId) {
   return (dados.sheets || []).map((s) => s.properties.title)
 }
 
+// ---------- Tela "Casos" (migration_088, 09/12/2026) ----------
+// A planilha é sempre a mesma; o supervisor escolhe a aba e o nome do filtro
+// (visualização com filtro) em planilha_modulos_config, modulo "casos".
+
+function letraColuna(indice) {
+  let letra = ''
+  let n = indice + 1
+  while (n > 0) {
+    const r = (n - 1) % 26
+    letra = String.fromCharCode(65 + r) + letra
+    n = Math.floor((n - 1) / 26)
+  }
+  return letra
+}
+
+const normTexto = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toUpperCase()
+const normCust = (t) => String(t ?? '').replace(/\s/g, '').replace(/^\.+/, '')
+
+// Colunas pelo nome do cabeçalho. CUSTCODE e OBS aparecem mais de uma vez:
+// vale a ÚLTIMA (CUSTCODE = AB, OBS = a do fim, depois do PROTOCOLO).
+function colunasCasos(cabecalho) {
+  const nomes = cabecalho.map(normTexto)
+  const primeira = (n) => nomes.indexOf(n)
+  const ultima = (n) => nomes.lastIndexOf(n)
+  return {
+    cnpj: primeira('CNPJ'),
+    cliente: primeira('CLIENTE'),
+    custcode: ultima('CUSTCODE'),
+    telefone: primeira('TEL.PRINCIPAL'),
+    vencimento: primeira('VENCIMENTO 1'),
+    valor: primeira('VALOR 1 R$'),
+    data: primeira('DATA DO CONTATO'),
+    bko: primeira('BKO TRATANDO'),
+    acao: primeira('ACAO'),
+    resumo: primeira('RESUMO DO ATENDIMENTO'),
+    protocolo: primeira('PROTOCOLO'),
+    obs: ultima('OBS'),
+  }
+}
+
+// Regras do filtro (visualização) pelo nome, na aba escolhida.
+async function lerFiltroView(token, spreadsheetId, aba, nome) {
+  const campos = 'sheets(properties(title),filterViews(title,range,criteria,filterSpecs))'
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=${encodeURIComponent(campos)}`
+  const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  if (!resp.ok) throw new Error(`Sheets API ${resp.status}: ${await resp.text()}`)
+  const dados = await resp.json()
+  const folha = (dados.sheets || []).find((s) => normTexto(s.properties?.title) === normTexto(aba))
+  if (!folha) throw new Error(`Não achei a aba ${aba} na planilha.`)
+  const fv = (folha.filterViews || []).find((f) => normTexto(f.title) === normTexto(nome))
+  if (!fv) {
+    const existentes = (folha.filterViews || []).map((f) => f.title).join(', ') || 'nenhum'
+    throw new Error(`Não achei o filtro "${nome}" na aba ${aba}. Filtros dessa aba: ${existentes}.`)
+  }
+  const regras = []
+  for (const spec of fv.filterSpecs || []) {
+    regras.push({ coluna: spec.columnIndex, ...spec.filterCriteria })
+  }
+  for (const [coluna, criterio] of Object.entries(fv.criteria || {})) {
+    if (!regras.some((r) => r.coluna === Number(coluna))) regras.push({ coluna: Number(coluna), ...criterio })
+  }
+  return { range: fv.range || {}, regras }
+}
+
+function agoraSP() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(new Date()).map((x) => [x.type, x.value]))
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`
+}
+
+async function gravarVarios(token, spreadsheetId, dados) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: dados }),
+  })
+  if (!resp.ok) throw new Error(`Sheets API ${resp.status}: ${await resp.text()}`)
+}
+
+// Grava um caso: acha a linha pelo CUSTCODE (coluna AB) — confere a linha que
+// o site mandou e, se mudou (alguém mexeu na planilha), procura de novo.
+async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
+  const { tipo, linha, custcode, valores = {} } = corpo
+  if (tipo !== 'fatura' && tipo !== 'contestacao') throw new Error('Tipo de planilha inválido.')
+  const alvo = normCust(custcode)
+  if (!alvo) throw new Error('Caso sem CustCode: não dá pra gravar.')
+  const [cabecalho = []] = await lerIntervalo(token, spreadsheetId, `${aba}!1:1`)
+  const col = colunasCasos(cabecalho)
+  if (col.custcode < 0) throw new Error('Não achei a coluna CUSTCODE na aba.')
+  const letraCust = letraColuna(col.custcode)
+
+  let linhaCerta = 0
+  if (Number(linha) > 1) {
+    const [[naLinha] = []] = await lerIntervalo(token, spreadsheetId, `${aba}!${letraCust}${linha}`)
+    if (normCust(naLinha) === alvo) linhaCerta = Number(linha)
+  }
+  if (!linhaCerta) {
+    const coluna = await lerIntervalo(token, spreadsheetId, `${aba}!${letraCust}:${letraCust}`)
+    const achadas = []
+    coluna.forEach((r, i) => { if (i > 0 && normCust(r[0]) === alvo) achadas.push(i + 1) })
+    if (achadas.length === 0) throw new Error(`Não achei o CustCode ${custcode} na aba ${aba}.`)
+    if (achadas.length > 1) throw new Error(`O CustCode ${custcode} aparece em ${achadas.length} linhas da aba ${aba} (${achadas.join(', ')}). Arrume na planilha.`)
+    linhaCerta = achadas[0]
+  }
+
+  // Como a linha estava antes (pro histórico).
+  const [linhaAntes = []] = await lerIntervalo(token, spreadsheetId, `${aba}!A${linhaCerta}:${letraColuna(cabecalho.length + 5)}${linhaCerta}`)
+  const dados = []
+  const mudancas = []
+  const nomeCampo = Object.fromEntries(Object.entries(col).map(([k, v]) => [v, k]))
+  const por = (indice, valor) => {
+    if (indice < 0 || valor === undefined) return
+    const novo = String(valor).slice(0, 500)
+    const velho = String(linhaAntes[indice] ?? '')
+    dados.push({ range: `${aba}!${letraColuna(indice)}${linhaCerta}`, values: [[novo]] })
+    if (velho !== novo) mudancas.push({ campo: nomeCampo[indice] || letraColuna(indice), antes: velho, depois: novo })
+  }
+  let carimbo = null
+  if (tipo === 'fatura') {
+    por(col.resumo, valores.situacao)
+    por(col.obs, valores.obs)
+  } else {
+    carimbo = { data: agoraSP(), bko: nomeBko }
+    por(col.data, carimbo.data)
+    por(col.bko, carimbo.bko)
+    por(col.acao, valores.situacao)
+    por(col.protocolo, valores.protocolo)
+    por(col.obs, valores.obs)
+  }
+  if (dados.length) await gravarVarios(token, spreadsheetId, dados)
+  return { linha: linhaCerta, ...carimbo, mudancas, custcodeAchado: alvo }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -161,7 +296,7 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey)
     const { data: perfil } = await admin
       .from('profiles')
-      .select('role')
+      .select('role, name')
       .eq('id', user.id)
       .single()
     if (!perfil || (!PAPEIS_PERMITIDOS.includes(perfil.role) && !PAPEIS_SO_VENDAS.includes(perfil.role))) {
@@ -175,8 +310,40 @@ Deno.serve(async (req) => {
     const contaServico = JSON.parse(contaServicoTexto)
     const token = await pegarTokenDeAcesso(contaServico)
 
-    const { action, intervalo, valor, spreadsheetId } = await req.json()
+    const corpo = await req.json()
+    const { action, intervalo, valor, spreadsheetId } = corpo
     const idPlanilha = spreadsheetId || SPREADSHEET_ID_PADRAO
+
+    // Tela "Casos": regras do filtro e gravar um caso (só BKO e supervisão).
+    if (action === 'casos_filtro' || action === 'casos_gravar') {
+      if (!PAPEIS_PERMITIDOS.includes(perfil.role)) {
+        return resposta({ error: 'Seu usuário não tem acesso aos casos.' }, 403)
+      }
+      const { data: cfg, error: erroCfg } = await admin
+        .from('planilha_modulos_config')
+        .select('aba_nome, filtro_nome, sheet_url')
+        .eq('modulo', 'casos')
+        .maybeSingle()
+      if (erroCfg) return resposta({ error: erroCfg.message }, 500)
+      if (!cfg?.aba_nome) return resposta({ error: 'A aba dos casos não está configurada (rode a migration_088).' }, 400)
+      const idCasos = extrairSpreadsheetId(cfg.sheet_url) || SPREADSHEET_ID_PADRAO
+      if (action === 'casos_filtro') {
+        if (!cfg.filtro_nome) return resposta({ error: 'O supervisor ainda não escolheu o filtro da planilha de fatura.' }, 400)
+        const filtro = await lerFiltroView(token, idCasos, cfg.aba_nome, cfg.filtro_nome)
+        return resposta({ filtro })
+      }
+      const r = await gravarCaso(token, idCasos, cfg.aba_nome, corpo, normTexto(perfil.name))
+      // Histórico de 30 dias (se a tabela não existir ainda, não trava a gravação).
+      const { mudancas, custcodeAchado, ...resto } = r
+      if (mudancas.length) {
+        await admin.from('casos_historico').insert(mudancas.map((m) => ({
+          user_id: user.id, bko_nome: perfil.name, aba: cfg.aba_nome, tipo: corpo.tipo,
+          linha: r.linha, custcode: custcodeAchado, ...m,
+        })))
+        await admin.from('casos_historico').delete().lt('criado_em', new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString())
+      }
+      return resposta({ ok: true, ...resto })
+    }
 
     // Listar abas é usado só na tela de Configurações do supervisor, ANTES
     // de salvar a planilha nova (pra escolher a aba). Por isso aceita
@@ -221,7 +388,7 @@ Deno.serve(async (req) => {
       return resposta({ ok: true })
     }
 
-    return resposta({ error: 'action desconhecida (use listar_abas, ler ou escrever).' }, 400)
+    return resposta({ error: 'action desconhecida (use listar_abas, ler, escrever, casos_filtro ou casos_gravar).' }, 400)
   } catch (err) {
     return resposta({ error: String(err?.message || err) }, 500)
   }

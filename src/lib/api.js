@@ -627,3 +627,46 @@ export async function escreverVendaNaPlanilha(venda) {
   }
   return { configurada: true, linha: proximaLinha, aba }
 }
+
+// ---------- Tela "Casos" (migration_088, 09/12/2026) ----------
+// Aba + nome do filtro ficam em planilha_modulos_config (modulo "casos").
+export async function fetchCasosConfig() {
+  const { data, error } = await supabase
+    .from('planilha_modulos_config')
+    .select('aba_nome, filtro_nome')
+    .eq('modulo', 'casos')
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('A tela de casos ainda não foi ativada no banco: rode a migration_088 no SQL Editor do Supabase.')
+  return { aba: data.aba_nome || '', filtroFatura: data.filtro_nome || '' }
+}
+
+export async function salvarCasosConfig(userId, { aba, filtroFatura }) {
+  await updateModuloConfig('casos', userId, { aba_nome: aba, filtro_nome: filtroFatura })
+}
+
+// Linhas da aba inteira (cabeçalho na 1ª linha) e as regras do filtro.
+export async function lerCasosPlanilha(aba) {
+  const [{ valores }, { filtro }] = await Promise.all([
+    chamarSheetsFaturas({ action: 'ler', intervalo: `${aba}!A1:BZ6000` }),
+    chamarSheetsFaturas({ action: 'casos_filtro' }),
+  ])
+  return { valores: valores || [], filtro }
+}
+
+// tipo: 'fatura' | 'contestacao'; valores: { situacao?, obs?, protocolo? }
+export async function gravarCasoPlanilha({ tipo, linha, custcode, valores }) {
+  return chamarSheetsFaturas({ action: 'casos_gravar', tipo, linha, custcode, valores })
+}
+
+// Histórico de 30 dias de um caso (migration_088).
+export async function fetchHistoricoCaso(custcode) {
+  const { data, error } = await supabase
+    .from('casos_historico')
+    .select('criado_em, bko_nome, tipo, campo, antes, depois')
+    .eq('custcode', custcode)
+    .order('criado_em', { ascending: false })
+    .limit(100)
+  if (error) throw error
+  return data || []
+}

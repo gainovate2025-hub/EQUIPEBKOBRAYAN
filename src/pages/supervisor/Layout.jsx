@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, KeyRound, ListTodo, Wallet, ExternalLink, ClipboardList, MessageCircle, Bug, BarChart3 } from 'lucide-react'
+  LayoutDashboard, Percent, Trophy, Settings, Zap, PhoneCall, TrendingUp, Receipt, CalendarClock, Hash, KeyRound, ListTodo, Wallet, ExternalLink, ClipboardList, MessageCircle, Bug, BarChart3, Table2 } from 'lucide-react'
 import { useAuth } from '../../lib/AuthContext'
 import AppShell from '../../components/ui/AppShell'
 import { SupervisorDataProvider } from '../../lib/SupervisorDataContext'
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/supervisor/custcodes', label: 'Contestações', icon: Hash, grupo: 'Produção da equipe' },
   { to: '/supervisor/reagendamentos', label: 'Reagendamentos', icon: CalendarClock, grupo: 'Produção da equipe' },
   { to: '/supervisor/vendas-desempenho', label: 'Vendas', icon: TrendingUp, grupo: 'Produção da equipe' },
+  { to: '/supervisor/casos', label: 'Casos (planilha)', icon: Table2, grupo: 'Produção da equipe' },
   { to: '/supervisor/relatorio-comissao', label: 'Relatório e comissão', icon: BarChart3, grupo: 'Produção da equipe' },
   { to: '/supervisor/relatorio', label: 'Relatório da equipe', icon: ClipboardList, grupo: 'Resultados' },
   { to: '/supervisor/comissao', label: 'Comissão da equipe', icon: Percent, grupo: 'Resultados' },

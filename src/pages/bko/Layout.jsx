@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Receipt, FileCheck2, CalendarClock, Trophy, Percent, Hash, KeyRound, MessageCircle, Bug,
+  LayoutDashboard, Receipt, FileCheck2, CalendarClock, Trophy, Percent, Hash, KeyRound, MessageCircle, Bug, Table2,
 } from 'lucide-react'
 import { useAuth } from '../../lib/AuthContext'
 import AppShell from '../../components/ui/AppShell'
@@ -8,6 +8,7 @@ import { BkoDataProvider } from '../../lib/BkoDataContext'
 const NAV_ITEMS = [
   { to: '/bko', label: 'Início', end: true, icon: LayoutDashboard },
   { to: '/bko/assistente', label: 'Assistente', icon: MessageCircle },
+  { to: '/bko/casos', label: 'Casos', icon: Table2, grupo: 'Meu trabalho' },
   { to: '/bko/faturas', label: 'Clientes com fatura', icon: Receipt, grupo: 'Meu trabalho' },
   { to: '/bko/comprovantes', label: 'Enviar fatura', icon: FileCheck2, grupo: 'Meu trabalho' },
   { to: '/bko/custcode', label: 'Enviar contestação', icon: Hash, grupo: 'Meu trabalho' },

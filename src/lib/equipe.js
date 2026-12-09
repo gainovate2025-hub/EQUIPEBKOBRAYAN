@@ -4,7 +4,7 @@
 const SO_CONTESTACAO = [
   'faturas', 'comprovantes', 'reagendamentos', 'custcode', 'custcodes',
   'crivo', 'p2b-automation-frontend.onrender.com', 'venda-cnpj', 'vendas-desempenho',
-  'relatorio-comissao',
+  'relatorio-comissao', 'casos',
 ]
 
 export function menuDaEquipe(items, portabilidade) {
