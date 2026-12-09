@@ -20,13 +20,13 @@ import { montarCasos, normCust, normTexto } from '../../lib/casos'
 //    BKO TRATANDO (sozinhos, quem grava é a função), ACAO, PROTOCOLO e OBS.
 // Quem escreve na planilha é a Edge Function sheets-faturas (casos_gravar).
 
-// Cores iguais às da planilha: verde = pagou, amarelo = não atendeu, laranja =
-// promessa (e COBRAR), vermelho = recusa.
+// Cores iguais às da planilha: verde = pagou (PIX ou boleto), amarelo = não
+// atendeu, laranja = promessa e aguardando comprovante, vermelho = recusa.
 const SITUACOES_FATURA = [
   { valor: '', rotulo: 'Sem contato', cor: 'bg-slate-500/15 text-muted border-slate-500/30' },
   { valor: 'pix', planilha: 'FATURA PAGA VIA PIX', rotulo: 'Pagou no PIX', cor: 'bg-green-600 text-white border-green-700' },
   { valor: 'boleto', planilha: 'FATURA PAGA VIA BOLETO', rotulo: 'Pagou no boleto', cor: 'bg-green-600 text-white border-green-700' },
-  { valor: 'comprovante', planilha: 'AGUARDANDO COMPROVANTE', rotulo: 'Aguardando comprovante', cor: 'bg-sky-500 text-white border-sky-600' },
+  { valor: 'comprovante', planilha: 'AGUARDANDO COMPROVANTE', rotulo: 'Aguardando comprovante', cor: 'bg-orange-500 text-black border-orange-600' },
   { valor: 'promessa', planilha: 'PROMESSA DE PAGAMENTO', rotulo: 'Promessa de pagamento', cor: 'bg-orange-500 text-black border-orange-600' },
   { valor: 'nao_atendeu', planilha: 'CLIENTE NAO ATENDEU', rotulo: 'Cliente não atendeu', cor: 'bg-yellow-300 text-black border-yellow-400' },
   { valor: 'recusa', planilha: 'SE RECUSA PAGAR', rotulo: 'Cliente se recusa a pagar', cor: 'bg-red-600 text-white border-red-700' },

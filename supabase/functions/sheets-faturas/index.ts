@@ -215,6 +215,44 @@ async function gravarVarios(token, spreadsheetId, dados) {
   if (!resp.ok) throw new Error(`Sheets API ${resp.status}: ${await resp.text()}`)
 }
 
+// Cor da célula da situação (igual a planilha, que pinta à mão):
+// verde = pagou / contestado, amarelo = não atendeu / sem fatura,
+// laranja = promessa e aguardando comprovante, vermelho = recusa / incontestável.
+const CORES = {
+  verde: { red: 0.416, green: 0.659, blue: 0.31 },
+  amarelo: { red: 1, green: 1, blue: 0 },
+  laranja: { red: 0.902, green: 0.569, blue: 0.22 },
+  vermelho: { red: 0.918, green: 0.263, blue: 0.208 },
+  branco: { red: 1, green: 1, blue: 1 },
+}
+function corDaSituacao(texto) {
+  const t = normTexto(texto)
+  if (!t) return CORES.branco
+  if (t.includes('RECUSA') || t.includes('INCONTEST') || t.includes('NAO CONTESTADA')) return CORES.vermelho
+  if (t.includes('PAGA') || t.includes('PAGOU') || t.includes('CONTESTAD')) return CORES.verde
+  if (t.includes('PROMESSA') || t.includes('COMPROVANTE') || t === 'CONTESTACAO') return CORES.laranja
+  if (t.includes('NAO ATENDEU') || t.includes('SEM FATURA')) return CORES.amarelo
+  return null
+}
+
+async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
+  const meta = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties(sheetId,title)`,
+    { headers: { Authorization: `Bearer ${token}` } })
+  if (!meta.ok) throw new Error(`Sheets API ${meta.status}: ${await meta.text()}`)
+  const folha = ((await meta.json()).sheets || []).find((s) => normTexto(s.properties.title) === normTexto(aba))
+  if (!folha) return
+  const resp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ repeatCell: {
+      range: { sheetId: folha.properties.sheetId, startRowIndex: linha - 1, endRowIndex: linha, startColumnIndex: coluna, endColumnIndex: coluna + 1 },
+      cell: { userEnteredFormat: { backgroundColor: cor } },
+      fields: 'userEnteredFormat.backgroundColor',
+    } }] }),
+  })
+  if (!resp.ok) throw new Error(`Sheets API ${resp.status}: ${await resp.text()}`)
+}
+
 // Grava um caso: acha a linha pelo CUSTCODE (coluna AB) — confere a linha que
 // o site mandou e, se mudou (alguém mexeu na planilha), procura de novo.
 async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
@@ -266,6 +304,12 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
     por(col.obs, valores.obs)
   }
   if (dados.length) await gravarVarios(token, spreadsheetId, dados)
+  // Pinta a célula da situação com a cor certa.
+  if (valores.situacao !== undefined) {
+    const colunaSit = tipo === 'fatura' ? col.resumo : col.acao
+    const cor = corDaSituacao(valores.situacao)
+    if (colunaSit >= 0 && cor) await pintarCelula(token, spreadsheetId, aba, linhaCerta, colunaSit, cor)
+  }
   return { linha: linhaCerta, ...carimbo, mudancas, custcodeAchado: alvo }
 }
 
