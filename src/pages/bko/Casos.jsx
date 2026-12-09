@@ -236,8 +236,10 @@ export default function BkoCasos({ supervisor = false }) {
       trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}) })
       // A função diz se pintou a célula; se não pintou, avisa o porquê.
       // A função diz se pintou a célula; só avisa quando não pintou.
-      if (valores.situacao !== undefined && r.pintura && !r.pintura.startsWith('ok')) {
-        showToast(`Gravou, mas não pintou a célula: ${r.pintura}`, 'error')
+      if (valores.situacao !== undefined && !String(r.pintura || '').startsWith('ok')) {
+        showToast(r.pintura
+          ? `Gravou, mas não pintou a célula: ${r.pintura}`
+          : 'Gravou, mas não pintou: a função sheets-faturas publicada no Supabase é a antiga.', 'error')
       }
     } catch (e) {
       trocar(antes)
