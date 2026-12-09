@@ -237,8 +237,9 @@ export default function BkoCasos({ supervisor = false }) {
       // A função diz se pintou a célula; se não pintou, avisa o porquê.
       // TEMPORÁRIO (09/12): mostra sempre o resultado da pintura, pra achar o problema da cor.
       if (valores.situacao !== undefined) {
-        if (!r.pintura) showToast('Pintura: a função publicada é a antiga (sem pintura).', 'error')
-        else showToast(`Pintura: ${r.pintura}`, r.pintura.startsWith('ok') ? 'success' : 'error')
+        const msg = r.pintura || 'a função publicada é a antiga (sem pintura)'
+        trocar({ pintura: msg })
+        showToast(`Pintura: ${msg}`, msg.startsWith('ok') ? 'success' : 'error')
       }
     } catch (e) {
       trocar(antes)
@@ -412,6 +413,7 @@ export default function BkoCasos({ supervisor = false }) {
                         <SeletorSituacao linha={l} situacoes={SITUACOES} desativado={gravando} onChange={(v) => mudarSituacao(l, v)} />
                         {gravando && <Loader2 size={14} className="shrink-0 animate-spin text-muted" aria-label="Gravando" />}
                       </div>
+                      {l.pintura && <p className="mt-1 max-w-xs text-xs font-semibold text-amber-500">Pintura: {l.pintura}</p>}
                     </td>
                     <td className="px-3 py-2 text-xs">
                       {l.dataHora ? (
