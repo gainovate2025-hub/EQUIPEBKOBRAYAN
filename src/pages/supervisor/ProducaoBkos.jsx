@@ -7,8 +7,8 @@ import { fmtMoney } from '../../lib/helpers'
 // "Relatório e comissão" (09/12/2026): produção de cada BKO num tipo só
 // (fatura, contestação ou reagendamento) — hoje e no mês — e quanto isso dá
 // de comissão no mês. Só na equipe de contestação (a do Isaque não vê).
-// Valores: fatura R$3 (antes de 07/12/2026, R$2), contestação R$2 (menos as
-// marcadas "refazer"), reagendamento R$1. A comissão total oficial
+// Valores: fatura R$3 (antes de 07/12/2026, R$2), contestação ainda sem
+// valor (não conta as marcadas "refazer"), reagendamento R$1. A comissão total oficial
 // continua sendo a de "Comissão da equipe".
 
 const TIPOS = [
@@ -36,7 +36,7 @@ async function carregar(tipo, inicioMes) {
     const { data, error } = await supabase.from('fatura_custcodes')
       .select('bko_id, enviado_em, status').gte('enviado_em', ini)
     if (error) throw error
-    return data.filter((x) => x.status !== 'refazer').map((x) => ({ quem: x.bko_id, dia: diaSP(x.enviado_em), qtd: 1, valor: 2 }))
+    return data.filter((x) => x.status !== 'refazer').map((x) => ({ quem: x.bko_id, dia: diaSP(x.enviado_em), qtd: 1, valor: 0 }))
   }
   const { data, error } = await supabase.from('reagendamento_casos')
     .select('bko_id, criado_em, quantidade').gte('criado_em', ini)
@@ -82,6 +82,9 @@ export default function ProducaoBkos() {
   const total = linhas.reduce((t, l) => ({ hoje: t.hoje + l.hoje, mes: t.mes + l.mes, comissao: t.comissao + l.comissao }), { hoje: 0, mes: 0, comissao: 0 })
   const maior = linhas[0]?.mes || 0
   const nomeTipo = TIPOS.find((t) => t.id === tipo).rotulo
+  // Contestação ainda não tem valor de comissão definido (Brayan, 09/12).
+  const semValor = tipo === 'contestacao'
+  const dinheiro = (v) => (semValor ? '—' : fmtMoney(v))
 
   return (
     <div className="flex flex-col gap-5">
@@ -96,7 +99,7 @@ export default function ProducaoBkos() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        {[['Hoje', total.hoje], ['No mês', total.mes], ['Comissão no mês', fmtMoney(total.comissao)]].map(([r, v]) => (
+        {[['Hoje', total.hoje], ['No mês', total.mes], ['Comissão no mês', dinheiro(total.comissao)]].map(([r, v]) => (
           <div key={r} className="card px-4 py-3">
             <p className="text-xs text-muted">{r}</p>
             <p className="text-2xl font-bold tabular-nums text-ink">{v}</p>
@@ -128,7 +131,7 @@ export default function ProducaoBkos() {
                       <div className="h-full rounded-full bg-brand-500" style={{ width: `${maior ? (l.mes / maior) * 100 : 0}%` }} />
                     </div>
                   </td>
-                  <td className="px-5 py-3 text-right font-bold tabular-nums text-ink">{fmtMoney(l.comissao)}</td>
+                  <td className="px-5 py-3 text-right font-bold tabular-nums text-ink">{dinheiro(l.comissao)}</td>
                 </tr>
               ))}
               {!linhas.length && <tr><td colSpan={5} className="px-5 py-8 text-center text-muted">Ninguém na equipe.</td></tr>}
@@ -137,7 +140,7 @@ export default function ProducaoBkos() {
         </div>
       )}
       <p className="text-xs text-muted">
-        Fatura R$3 (as de antes de 07/12 valem R$2) · contestação R$2 · reagendamento R$1. Sem extras e ajustes manuais.
+        Fatura R$3 (as de antes de 07/12 valem R$2) · reagendamento R$1 · contestação ainda sem valor. Sem extras e ajustes manuais.
       </p>
     </div>
   )
