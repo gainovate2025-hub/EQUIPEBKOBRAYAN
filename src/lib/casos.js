@@ -106,8 +106,12 @@ export function montarCasos(valores, filtro) {
   // a ACAO continua pela lista abaixo (pra marcadas pelo site não sumirem).
   const fc = filtro?.contestacao
   const regrasC = (fc?.regras || []).filter((regra) => regra.coluna !== col.acao)
+  // Se a função mandou as linhas que a planilha esconde agora, segue isso
+  // (fica igualzinho ao que aparece na planilha).
+  const escondidas = Array.isArray(fc?.escondidas) ? new Set(fc.escondidas) : null
   const passaContestacao = (r, indice) => {
     if (!fc) return true
+    if (escondidas) return !escondidas.has(indice)
     const i0 = fc.range?.startRowIndex ?? 0
     const i1 = fc.range?.endRowIndex ?? Infinity
     if (!(indice > i0 && indice < i1)) return false

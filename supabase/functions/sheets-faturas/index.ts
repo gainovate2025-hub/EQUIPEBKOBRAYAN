@@ -189,7 +189,21 @@ async function lerFiltroView(token, spreadsheetId, aba, nome) {
     throw new Error(`Não achei o filtro "${nome}" na aba ${aba}. Filtros dessa aba: ${existentes}.`)
   }
   // Contestação (10/12): o filtro normal da aba (o funil no cabeçalho).
-  return { ...regrasDoFiltro(fv), contestacao: folha.basicFilter ? regrasDoFiltro(folha.basicFilter) : null }
+  // Manda também quais linhas a planilha está escondendo AGORA (o Google não
+  // reesconde linha editada depois do filtro, então as regras sozinhas não batem).
+  let escondidas = null
+  if (folha.basicFilter) {
+    try {
+      const r2 = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?ranges=${encodeURIComponent(`'${folha.properties.title}'!A:A`)}&fields=${encodeURIComponent('sheets(data(rowMetadata(hiddenByFilter)))')}`,
+        { headers: { Authorization: `Bearer ${token}` } })
+      if (r2.ok) {
+        const meta = (await r2.json())?.sheets?.[0]?.data?.[0]?.rowMetadata || []
+        escondidas = []
+        meta.forEach((m, i) => { if (m?.hiddenByFilter) escondidas.push(i) })
+      }
+    } catch { escondidas = null }
+  }
+  return { ...regrasDoFiltro(fv), contestacao: folha.basicFilter ? { ...regrasDoFiltro(folha.basicFilter), escondidas } : null }
 }
 
 function regrasDoFiltro(f) {
