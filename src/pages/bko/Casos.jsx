@@ -190,9 +190,7 @@ export default function BkoCasos({ supervisor = false }) {
       setConfig(c)
       if (!c.aba) throw new Error('O supervisor ainda não escolheu a aba.')
       const { valores, filtro: regras } = await lerCasosPlanilha(c.aba)
-      const montado = montarCasos(valores, regras)
-      setDados(montado)
-      if (montado.avisoContestacao) setErro(`Filtro da contestação: ${montado.avisoContestacao} Mostrando todas.`)
+      setDados(montarCasos(valores, regras))
     } catch (e) {
       setErro(e.message || 'Falha ao carregar a planilha.')
     } finally {
