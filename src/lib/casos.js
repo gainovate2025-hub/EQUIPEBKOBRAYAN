@@ -83,13 +83,12 @@ export function situacaoFatura(texto) {
   return 'outro'
 }
 
-// Resultado da contestação fica no RESUMO DO ATENDIMENTO (como a planilha
-// usa): "FATURA CONTESTADA", "FATURA NÃO CONTESTADA", "SEM FATURA"; vazio = pendente.
 export function situacaoContestacao(texto) {
   const t = normTexto(texto)
-  if (!t) return ''
-  if (t.includes('INCONTEST') || t.includes('NAO CONTESTADA')) return 'incontestavel'
-  if (t.includes('CONTESTAD')) return 'contestado'
+  // "CONTESTACAO" na ACAO = ainda falta contestar (Pendente).
+  if (!t || t === 'CONTESTACAO' || t === 'CONTESTAR') return ''
+  if (t.includes('INCONTEST')) return 'incontestavel'
+  if (t.includes('CONTESTADO')) return 'contestado'
   if (t.includes('SEM FATURA')) return 'sem_fatura'
   return 'outro'
 }
@@ -128,9 +127,9 @@ export function montarCasos(valores, filtro) {
       const texto = pega(r, col.resumo)
       fatura.push({ ...base, situacaoTexto: texto, situacao: situacaoFatura(texto) })
     } else {
-      // Contestação = ACAO "CONTESTACAO"; o resultado fica no RESUMO.
-      if (normTexto(pega(r, col.acao)) !== 'CONTESTACAO') return
-      const texto = pega(r, col.resumo)
+      const texto = pega(r, col.acao)
+      // Linha de cobrança que o filtro escondeu não é contestação.
+      if (normTexto(texto) === 'COBRAR') return
       contestacao.push({ ...base, situacaoTexto: texto, situacao: situacaoContestacao(texto) })
     }
   })

@@ -33,9 +33,9 @@ const SITUACOES_FATURA = [
 ]
 
 const SITUACOES_CONTESTACAO = [
-  { valor: '', planilha: '', rotulo: 'Pendente', cor: 'bg-slate-500/15 text-muted border-slate-500/30' },
-  { valor: 'contestado', planilha: 'FATURA CONTESTADA', rotulo: 'Contestado', cor: 'bg-green-600 text-white border-green-700' },
-  { valor: 'incontestavel', planilha: 'FATURA NÃO CONTESTADA', rotulo: 'Incontestável', cor: 'bg-red-600 text-white border-red-700' },
+  { valor: '', planilha: 'CONTESTACAO', rotulo: 'Pendente', cor: 'bg-slate-500/15 text-muted border-slate-500/30' },
+  { valor: 'contestado', planilha: 'CONTESTADO', rotulo: 'Contestado', cor: 'bg-green-600 text-white border-green-700' },
+  { valor: 'incontestavel', planilha: 'INCONTESTAVEL', rotulo: 'Incontestável', cor: 'bg-red-600 text-white border-red-700' },
   { valor: 'sem_fatura', planilha: 'SEM FATURA', rotulo: 'Sem fatura', cor: 'bg-yellow-300 text-black border-yellow-400' },
 ]
 

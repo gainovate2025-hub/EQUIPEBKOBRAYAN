@@ -310,7 +310,7 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
     carimbo = { data: agoraSP(), bko: nomeBko }
     por(col.data, carimbo.data)
     por(col.bko, carimbo.bko)
-    por(col.resumo, valores.situacao) // resultado da contestação vai no RESUMO (ACAO fica CONTESTACAO)
+    por(col.acao, valores.situacao)
     por(col.protocolo, valores.protocolo)
     por(col.obs, valores.obs)
   }
@@ -318,7 +318,7 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
   // Pinta a célula da situação com a cor certa (o resultado volta em "pintura").
   let pintura = 'sem situação'
   if (valores.situacao !== undefined) {
-    const colunaSit = col.resumo
+    const colunaSit = tipo === 'fatura' ? col.resumo : col.acao
     const cor = corDaSituacao(valores.situacao)
     if (colunaSit < 0) pintura = 'coluna da situação não achada'
     else if (!cor) pintura = 'situação sem cor'
