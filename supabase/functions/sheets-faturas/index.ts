@@ -218,21 +218,26 @@ async function gravarVarios(token, spreadsheetId, dados) {
 // Cor da célula da situação (igual a planilha, que pinta à mão):
 // verde = pagou / contestado, amarelo = não atendeu / sem fatura,
 // laranja = promessa e aguardando comprovante, vermelho = recusa / incontestável.
-// Cores tiradas da própria planilha (09/12): verde 34A853, amarelo FFFF00,
-// laranja FF9900, vermelho FF0000.
+// Cores iguais às da coluna RESUMO DO ATENDIMENTO (print do Brayan, 10/12):
+// verde 34A853 (pago), amarelo FFFF00 (não atendeu), laranja claro FBBC04
+// (aguardando comprovante), laranja FF6D01 (promessa), vermelho EA4335 (recusa).
 const hex = (h) => ({ red: parseInt(h.slice(0, 2), 16) / 255, green: parseInt(h.slice(2, 4), 16) / 255, blue: parseInt(h.slice(4, 6), 16) / 255 })
 const CORES = {
   verde: hex('34A853'),
   amarelo: hex('FFFF00'),
-  laranja: hex('FF9900'),
-  vermelho: hex('FF0000'),
+  laranjaClaro: hex('FBBC04'),
+  laranja: hex('FF6D01'),
+  vermelho: hex('EA4335'),
+  azul: hex('4A86E8'), // contestação pendente ("CONTESTACAO"), igual à planilha
   branco: hex('FFFFFF'),
 }
 function corDaSituacao(texto) {
   const t = normTexto(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   if (!t) return CORES.branco
   // Ordem importa: "PROMESSA DE PAGAMENTO" tem "PAGA" no meio.
-  if (t.includes('PROMESSA') || t.includes('COMPROVANTE') || t === 'CONTESTACAO') return CORES.laranja
+  if (t.includes('COMPROVANTE')) return CORES.laranjaClaro
+  if (t === 'CONTESTACAO') return CORES.azul
+  if (t.includes('PROMESSA')) return CORES.laranja
   if (t.includes('RECUS') || t.includes('INCONTEST') || t.includes('NAO CONTESTADA')) return CORES.vermelho
   if (t.includes('NAO ATENDEU') || t.includes('NAO RESPOND') || t.includes('SEM FATURA')) return CORES.amarelo
   if (t.includes('PAGA') || t.includes('PAGO') || t.includes('CONTESTAD')) return CORES.verde
