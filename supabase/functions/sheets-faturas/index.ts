@@ -176,7 +176,7 @@ function colunasCasos(cabecalho) {
 
 // Regras do filtro (visualização) pelo nome, na aba escolhida.
 async function lerFiltroView(token, spreadsheetId, aba, nome) {
-  const campos = 'sheets(properties(title),filterViews(title,range,criteria,filterSpecs))'
+  const campos = 'sheets(properties(title),basicFilter(range,criteria,filterSpecs),filterViews(title,range,criteria,filterSpecs))'
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=${encodeURIComponent(campos)}`
   const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
   if (!resp.ok) throw new Error(`Sheets API ${resp.status}: ${await resp.text()}`)
@@ -188,14 +188,19 @@ async function lerFiltroView(token, spreadsheetId, aba, nome) {
     const existentes = (folha.filterViews || []).map((f) => f.title).join(', ') || 'nenhum'
     throw new Error(`Não achei o filtro "${nome}" na aba ${aba}. Filtros dessa aba: ${existentes}.`)
   }
+  // Contestação (10/12): o filtro normal da aba (o funil no cabeçalho).
+  return { ...regrasDoFiltro(fv), contestacao: folha.basicFilter ? regrasDoFiltro(folha.basicFilter) : null }
+}
+
+function regrasDoFiltro(f) {
   const regras = []
-  for (const spec of fv.filterSpecs || []) {
+  for (const spec of f.filterSpecs || []) {
     regras.push({ coluna: spec.columnIndex, ...spec.filterCriteria })
   }
-  for (const [coluna, criterio] of Object.entries(fv.criteria || {})) {
+  for (const [coluna, criterio] of Object.entries(f.criteria || {})) {
     if (!regras.some((r) => r.coluna === Number(coluna))) regras.push({ coluna: Number(coluna), ...criterio })
   }
-  return { range: fv.range || {}, regras }
+  return { range: f.range || {}, regras }
 }
 
 function agoraSP() {

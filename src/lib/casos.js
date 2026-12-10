@@ -93,13 +93,27 @@ export function situacaoContestacao(texto) {
   return 'outro'
 }
 
-// valores: linhas da aba (a 1ª é o cabeçalho). filtro: { range, regras }.
+// valores: linhas da aba (a 1ª é o cabeçalho). filtro: { range, regras, contestacao? }.
+// contestacao = o filtro normal da aba (10/12): se vier, a planilha de
+// contestação mostra só as linhas que ele mostra.
 export function montarCasos(valores, filtro) {
   const [cabecalho = [], ...resto] = valores
   const col = colunasCasos(cabecalho)
   if (col.custcode < 0) throw new Error('Não achei a coluna CUSTCODE na aba.')
   const ini = filtro?.range?.startRowIndex ?? 0 // linha do cabeçalho do filtro (0 = linha 1)
   const fim = filtro?.range?.endRowIndex ?? Infinity
+  let fc = filtro?.contestacao
+  // Filtro que o site não sabe seguir (ex.: por cor) → mostra tudo e avisa.
+  let avisoContestacao = ''
+  if (fc) {
+    try { (fc.regras || []).forEach((regra) => passaNaRegra(regra, '')) } catch (e) { avisoContestacao = e.message; fc = null }
+  }
+  const passaContestacao = (r, indice) => {
+    if (!fc) return true
+    const i0 = fc.range?.startRowIndex ?? 0
+    const i1 = fc.range?.endRowIndex ?? Infinity
+    return indice > i0 && indice < i1 && (fc.regras || []).every((regra) => passaNaRegra(regra, r[regra.coluna]))
+  }
   const pega = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '')
 
   const fatura = []
@@ -130,8 +144,10 @@ export function montarCasos(valores, filtro) {
       const texto = pega(r, col.acao)
       // Linha de cobrança que o filtro escondeu não é contestação.
       if (normTexto(texto) === 'COBRAR') return
+      // Só o que o filtro normal da aba mostra (igual na planilha).
+      if (!passaContestacao(r, indice)) return
       contestacao.push({ ...base, situacaoTexto: texto, situacao: situacaoContestacao(texto) })
     }
   })
-  return { fatura, contestacao }
+  return { fatura, contestacao, avisoContestacao }
 }
