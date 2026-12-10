@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, MessageCircle, Clock, Table2, Filter, Settings2, RefreshCw, Loader2, History, Paperclip, CheckCircle2 } from 'lucide-react'
+import { Search, MessageCircle, Clock, Table2, Filter, Settings2, RefreshCw, Loader2, History, Paperclip, CheckCircle2, Hand } from 'lucide-react'
 import Secao from '../../components/ui/Secao'
 import Toast from '../../components/ui/Toast'
 import Modal from '../../components/ui/Modal'
@@ -267,7 +267,7 @@ export default function BkoCasos({ supervisor = false }) {
     setSalvando((s) => ({ ...s, [chave]: true }))
     try {
       const r = await gravarCasoPlanilha({ tipo, linha: l.linha, custcode: l.custcode, valores })
-      trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}), ...(valores.bko !== undefined ? { bko: r.bko ?? valores.bko } : {}) })
+      trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}), ...(valores.bko !== undefined || valores.pegar ? { bko: r.bko ?? valores.bko } : {}) })
       // A função diz se pintou a célula; se não pintou, avisa o porquê.
       // A função diz se pintou a célula; só avisa quando não pintou.
       if (valores.situacao !== undefined && !String(r.pintura || '').startsWith('ok')) {
@@ -469,6 +469,18 @@ export default function BkoCasos({ supervisor = false }) {
                       ) : <span className="text-muted">—</span>}
                     </td>
                     <td className="px-3 py-2 text-xs">
+                      {!l.bko ? (
+                        <button type="button" disabled={gravando}
+                          onClick={() => gravar(l, { pegar: true }, { bko: normTexto(meuNome) })}
+                          className="mb-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-brand-500 px-2 py-1 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
+                          title="Marca que você está fazendo esse caso (os outros BKOs veem)">
+                          <Hand size={12} /> Pegar caso
+                        </button>
+                      ) : (
+                        <p className={`mb-1 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${normTexto(l.bko) === normTexto(meuNome) ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-black'}`}>
+                          {normTexto(l.bko) === normTexto(meuNome) ? 'Você está fazendo' : `Fazendo: ${l.bko}`}
+                        </p>
+                      )}
                       <CampoTexto
                         valor={l.bko || ''}
                         list="nomes-bko"

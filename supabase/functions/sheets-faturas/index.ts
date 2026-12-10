@@ -352,6 +352,17 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
     if (velho !== novo) mudancas.push({ campo: nomeCampo[indice] || letraColuna(indice), antes: velho, depois: novo })
   }
   let carimbo = null
+  // "Pegar caso" (10/12): marca que esse BKO está fazendo. Confere na planilha
+  // AGORA se outro BKO já pegou, pra dois não fazerem o mesmo caso.
+  if (valores.pegar) {
+    const atual = String(linhaAntes[col.bko] ?? '').trim()
+    if (atual && normTexto(atual) !== normTexto(nomeBko)) {
+      throw new Error(`Esse caso já está com ${atual}. Escolha outro.`)
+    }
+    if (!atual) por(col.bko, nomeBko)
+    if (dados.length) await gravarVarios(token, spreadsheetId, dados)
+    return { linha: linhaCerta, bko: atual || nomeBko, mudancas, custcodeAchado: alvo, pintura: 'sem situação' }
+  }
   // Troca só do nome do BKO (10/12): grava o nome escolhido em BKO TRATANDO e mais nada.
   if (valores.bko !== undefined) {
     por(col.bko, String(valores.bko).trim())
