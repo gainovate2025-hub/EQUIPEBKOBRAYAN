@@ -71,7 +71,7 @@ function HistoricoCaso({ caso, onClose }) {
       .catch((e) => setErro(/casos_historico|schema cache|does not exist/i.test(e.message)
         ? 'O histórico ainda não foi ativado no banco: rode a migration_088.' : e.message))
   }, [caso])
-  const visiveis = (itens || []).filter((i) => !['data', 'bko', 'pintura'].includes(i.campo))
+  const visiveis = (itens || []).filter((i) => !['data', 'pintura'].includes(i.campo))
   return (
     <Modal title={`Histórico · ${caso.cliente || caso.custcode}`} onClose={onClose} width={560}>
       <p className="mb-3 text-xs text-muted">CustCode {caso.custcode} · últimos 30 dias</p>
@@ -233,7 +233,7 @@ export default function BkoCasos({ supervisor = false }) {
     setSalvando((s) => ({ ...s, [chave]: true }))
     try {
       const r = await gravarCasoPlanilha({ tipo, linha: l.linha, custcode: l.custcode, valores })
-      trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}) })
+      trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}), ...(valores.bko !== undefined ? { bko: r.bko ?? valores.bko } : {}) })
       // A função diz se pintou a célula; se não pintou, avisa o porquê.
       // A função diz se pintou a célula; só avisa quando não pintou.
       if (valores.situacao !== undefined && !String(r.pintura || '').startsWith('ok')) {
@@ -254,6 +254,15 @@ export default function BkoCasos({ supervisor = false }) {
     const texto = op?.planilha || ''
     gravar(l, { situacao: texto }, { situacao: valor, situacaoTexto: texto })
   }
+
+  const nomesBko = useMemo(() => {
+    const vistos = new Map()
+    ;[...(dados.fatura || []), ...(dados.contestacao || [])].forEach((x) => {
+      const n = String(x.bko || '').trim()
+      if (n && !vistos.has(normTexto(n))) vistos.set(normTexto(n), n)
+    })
+    return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [dados])
 
   const contagem = useMemo(() => {
     const c = { todos: linhas.length }
@@ -360,6 +369,11 @@ export default function BkoCasos({ supervisor = false }) {
           })}
         </div>
 
+        {/* Nomes de BKO que já aparecem na planilha (sugestões ao mudar o BKO) */}
+        <datalist id="nomes-bko">
+          {nomesBko.map((n) => <option key={n} value={n} />)}
+        </datalist>
+
         {/* Tabela */}
         <div className="mt-4 overflow-x-auto rounded-lg border border-line">
           <table className={`w-full ${cfg.protocolo ? 'min-w-[1440px]' : 'min-w-[1280px]'} text-sm`}>
@@ -420,7 +434,14 @@ export default function BkoCasos({ supervisor = false }) {
                       ) : <span className="text-muted">—</span>}
                     </td>
                     <td className="px-3 py-2 text-xs">
-                      {l.bko ? <span className="font-semibold text-ink">{l.bko}</span> : <span className="text-muted">—</span>}
+                      <CampoTexto
+                        valor={l.bko || ''}
+                        list="nomes-bko"
+                        onSalvar={(v) => gravar(l, { bko: v.trim() }, { bko: v.trim() })}
+                        placeholder="Nome do BKO"
+                        title="Mudar o BKO (grava na planilha)"
+                        className="w-36 rounded-md border border-line bg-paper px-2 py-1 text-xs font-semibold text-ink focus:border-brand-500 focus:outline-none"
+                      />
                     </td>
                     {cfg.protocolo && (
                       <td className="px-3 py-2">

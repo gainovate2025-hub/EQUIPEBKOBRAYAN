@@ -352,6 +352,12 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
     if (velho !== novo) mudancas.push({ campo: nomeCampo[indice] || letraColuna(indice), antes: velho, depois: novo })
   }
   let carimbo = null
+  // Troca só do nome do BKO (10/12): grava o nome escolhido em BKO TRATANDO e mais nada.
+  if (valores.bko !== undefined) {
+    por(col.bko, String(valores.bko).trim())
+    if (dados.length) await gravarVarios(token, spreadsheetId, dados)
+    return { linha: linhaCerta, bko: String(valores.bko).trim(), mudancas, custcodeAchado: alvo, pintura: 'sem situação' }
+  }
   if (tipo === 'fatura') {
     por(col.resumo, valores.situacao)
     por(col.obs, valores.obs)
