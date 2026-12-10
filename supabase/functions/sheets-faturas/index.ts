@@ -261,8 +261,10 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ requests: [{ repeatCell: {
       range: { sheetId: folha.properties.sheetId, startRowIndex: linha - 1, endRowIndex: linha, startColumnIndex: coluna, endColumnIndex: coluna + 1 },
-      cell: { userEnteredFormat: { backgroundColor: cor } },
-      fields: 'userEnteredFormat.backgroundColor',
+      // backgroundColorStyle também: célula pintada à mão com "cor do tema"
+      // guarda a cor aí, e ela ganha da backgroundColor (por isso não pintava).
+      cell: { userEnteredFormat: { backgroundColor: cor, backgroundColorStyle: { rgbColor: cor } } },
+      fields: 'userEnteredFormat.backgroundColor,userEnteredFormat.backgroundColorStyle',
     } }] }),
   })
   if (!resp.ok) return `Sheets API ${resp.status}: ${(await resp.text()).slice(0, 300)}`
