@@ -274,7 +274,10 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
     const f = (await r2.json())?.sheets?.[0]?.data?.[0]?.rowData?.[0]?.values?.[0]?.userEnteredFormat || {}
     return f.backgroundColorStyle?.rgbColor || (f.backgroundColorStyle?.themeColor ? { tema: f.backgroundColorStyle.themeColor } : f.backgroundColor || {})
   }
-  const igual = (a) => a && a.red !== undefined && Math.abs((a.red ?? 0) - cor.red) < 0.02 && Math.abs((a.green ?? 0) - cor.green) < 0.02 && Math.abs((a.blue ?? 0) - cor.blue) < 0.02
+  // O Google troca uma cor igual à do tema pelo nome do tema (ex.: verde 34A853 = ACCENT4).
+  const TEMA = { ACCENT1: '4285F4', ACCENT2: 'EA4335', ACCENT3: 'FBBC04', ACCENT4: '34A853', ACCENT5: 'FF6D01', ACCENT6: '46BDC6' }
+  const igual = (a0) => { const a = a0?.tema && TEMA[a0.tema] ? hex(TEMA[a0.tema]) : a0; return igualRgb(a) }
+  const igualRgb = (a) => a && a.red !== undefined && Math.abs((a.red ?? 0) - cor.red) < 0.02 && Math.abs((a.green ?? 0) - cor.green) < 0.02 && Math.abs((a.blue ?? 0) - cor.blue) < 0.02
   // 1º jeito: repeatCell com as duas cores (a normal e a "do tema").
   let erro = await enviar({ repeatCell: {
     range,
