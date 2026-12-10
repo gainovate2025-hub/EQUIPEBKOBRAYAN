@@ -24,6 +24,7 @@ import BkoAssistente from './pages/bko/Assistente'
 import BkoCustCode from './pages/bko/CustCode'
 import BkoCasos from './pages/bko/Casos'
 import SupervisorCasos from './pages/supervisor/Casos'
+import SupervisorFaturasPagas from './pages/supervisor/FaturasPagas'
 import SupervisorProducaoBkos from './pages/supervisor/ProducaoBkos'
 import Ranking from './pages/Ranking'
 import SupervisorMinhaComissao from './pages/supervisor/MinhaComissao'
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="vendas-desempenho" element={<SupervisorVendasDesempenho />} />
         <Route path="relatorio-comissao" element={<SupervisorProducaoBkos />} />
         <Route path="casos" element={<SupervisorCasos />} />
+        <Route path="faturas-pagas" element={<SupervisorFaturasPagas />} />
         <Route path="assistente" element={<SupervisorAssistente />} />
         <Route path="relatorio" element={<SupervisorRelatorioEquipe />} />
         <Route path="minha-comissao" element={<SupervisorMinhaComissao />} />

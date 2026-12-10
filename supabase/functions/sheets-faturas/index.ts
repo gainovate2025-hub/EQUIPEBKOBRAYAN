@@ -379,7 +379,19 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
     else if (!cor) pintura = 'situação sem cor'
     else pintura = await pintarCelula(token, spreadsheetId, aba, linhaCerta, colunaSit, cor)
   }
-  return { linha: linhaCerta, ...carimbo, mudancas, custcodeAchado: alvo, pintura }
+  // Fatura paga (10/12): devolve os dados do caso pra salvar em casos_pagos.
+  let pago = null
+  const sitPaga = normTexto(valores.situacao).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (tipo === 'fatura' && !sitPaga.includes('PROMESSA') && (sitPaga.includes('PAGA') || sitPaga.includes('PAGO'))) {
+    const pegaA = (i) => (i >= 0 ? String(linhaAntes[i] ?? '').trim() : '')
+    pago = {
+      situacao: String(valores.situacao),
+      forma: sitPaga.includes('BOLETO') ? 'BOLETO' : sitPaga.includes('PIX') ? 'PIX' : '',
+      cliente: pegaA(col.cliente), cnpj: pegaA(col.cnpj), telefone: pegaA(col.telefone),
+      valor: pegaA(col.valor), vencimento: pegaA(col.vencimento),
+    }
+  }
+  return { linha: linhaCerta, ...carimbo, mudancas, custcodeAchado: alvo, pintura, pago }
 }
 
 Deno.serve(async (req) => {
@@ -447,7 +459,16 @@ Deno.serve(async (req) => {
       }
       const r = await gravarCaso(token, idCasos, cfg.aba_nome, corpo, normTexto(perfil.name))
       // Histórico de 30 dias (se a tabela não existir ainda, não trava a gravação).
-      const { mudancas, custcodeAchado, ...resto } = r
+      const { mudancas, custcodeAchado, pago, ...resto } = r
+      // Fatura paga: salva pra sempre (migration_089). Não trava se a tabela não existir.
+      if (pago) {
+        try {
+          await admin.from('casos_pagos').upsert({
+            custcode: custcodeAchado, ...pago, linha: r.linha, aba: cfg.aba_nome,
+            user_id: user.id, bko_nome: perfil.name, atualizado_em: new Date().toISOString(),
+          }, { onConflict: 'custcode,vencimento' })
+        } catch { /* tabela ainda não criada */ }
+      }
       // Anota o resultado da pintura no histórico (pra conferir a cor).
       if (corpo.valores?.situacao !== undefined) {
         mudancas.push({ campo: 'pintura', antes: '', depois: String(r.pintura || '') })

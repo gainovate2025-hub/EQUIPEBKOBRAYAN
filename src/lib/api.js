@@ -670,3 +670,25 @@ export async function fetchHistoricoCaso(custcode) {
   if (error) throw error
   return data || []
 }
+
+// Faturas pagas da tela Casos (10/12/2026, migration_089): tudo que foi
+// marcado "Pagou no PIX/boleto". mes = 'AAAA-MM' (vazio = todos).
+export async function fetchCasosPagos(mes = '') {
+  let q = supabase
+    .from('casos_pagos')
+    .select('id, custcode, vencimento, criado_em, atualizado_em, bko_nome, forma, situacao, cliente, cnpj, telefone, valor, linha')
+    .order('atualizado_em', { ascending: false })
+    .limit(5000)
+  if (mes) {
+    const [a, m] = mes.split('-').map(Number)
+    const ini = new Date(Date.UTC(a, m - 1, 1, 3)) // 00:00 em SP
+    const fim = new Date(Date.UTC(a, m, 1, 3))
+    q = q.gte('atualizado_em', ini.toISOString()).lt('atualizado_em', fim.toISOString())
+  }
+  const { data, error } = await q
+  if (error) {
+    if (/casos_pagos|schema cache|does not exist/i.test(error.message || '')) throw new Error('A lista de faturas pagas ainda não foi ativada no banco: rode a migration_089.')
+    throw error
+  }
+  return data || []
+}

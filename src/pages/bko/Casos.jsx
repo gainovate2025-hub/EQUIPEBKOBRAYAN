@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, MessageCircle, Clock, Table2, Filter, Settings2, RefreshCw, Loader2, History } from 'lucide-react'
+import { Search, MessageCircle, Clock, Table2, Filter, Settings2, RefreshCw, Loader2, History, Paperclip, CheckCircle2 } from 'lucide-react'
 import Secao from '../../components/ui/Secao'
 import Toast from '../../components/ui/Toast'
 import Modal from '../../components/ui/Modal'
 import { useAuth } from '../../lib/AuthContext'
 import { useToast } from '../../lib/useToast'
-import { fetchCasosConfig, salvarCasosConfig, lerCasosPlanilha, gravarCasoPlanilha, fetchHistoricoCaso } from '../../lib/api'
+import { fetchCasosConfig, salvarCasosConfig, lerCasosPlanilha, gravarCasoPlanilha, fetchHistoricoCaso, subirArquivoComprovante, registrarComprovanteFatura } from '../../lib/api'
 import { montarCasos, normCust, normTexto } from '../../lib/casos'
 
 // Tela "Casos" (09/12/2026, migration_088). Arquivo CONTROLE DE FATURAS,
@@ -118,6 +118,40 @@ function SeletorSituacao({ linha, onChange, situacoes, desativado }) {
         <option key={o.valor} value={o.valor}>{o.rotulo}</option>
       ))}
     </select>
+  )
+}
+
+// Comprovante direto do caso (10/12): sobe o arquivo e manda pra tela
+// "Comprovantes" (Faturas enviadas) com o CUSTCODE do caso, igual a enviar
+// por lá (conta na comissão do mesmo jeito).
+function BotaoComprovante({ caso, userId, onAviso }) {
+  const [enviando, setEnviando] = useState(false)
+  const [enviado, setEnviado] = useState(false)
+  async function escolher(e) {
+    const arquivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!arquivo) return
+    const custcode = String(caso.custcode || '').replace(/\s/g, '').replace(/^\.+/, '')
+    if (!/^\d+\.\d+$/.test(custcode)) return onAviso(`CustCode inválido (${caso.custcode}): mande pela tela Comprovantes.`, 'error')
+    setEnviando(true)
+    try {
+      const { caminho, url } = await subirArquivoComprovante(userId, arquivo)
+      await registrarComprovanteFatura(caminho, url, caso.cliente || '', custcode)
+      setEnviado(true)
+      onAviso('Comprovante enviado pra aba Comprovantes.')
+    } catch (err) {
+      onAviso(err.message || 'Não consegui enviar o comprovante.', 'error')
+    } finally {
+      setEnviando(false)
+    }
+  }
+  return (
+    <label className={`mt-1 inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-xs ${enviado ? 'text-emerald-600' : 'text-brand-500 hover:underline'}`}
+      title="Anexar o comprovante deste caso">
+      {enviando ? <Loader2 size={12} className="animate-spin" /> : enviado ? <CheckCircle2 size={12} /> : <Paperclip size={12} />}
+      {enviando ? 'Enviando…' : enviado ? 'Comprovante enviado' : 'Anexar comprovante'}
+      <input type="file" accept="image/*,application/pdf" className="hidden" disabled={enviando} onChange={escolher} />
+    </label>
   )
 }
 
@@ -427,6 +461,7 @@ export default function BkoCasos({ supervisor = false }) {
                         <SeletorSituacao linha={l} situacoes={SITUACOES} desativado={gravando} onChange={(v) => mudarSituacao(l, v)} />
                         {gravando && <Loader2 size={14} className="shrink-0 animate-spin text-muted" aria-label="Gravando" />}
                       </div>
+                      {planilha === 'fatura' && <BotaoComprovante caso={l} userId={user?.id} onAviso={showToast} />}
                     </td>
                     <td className="px-3 py-2 text-xs">
                       {l.dataHora ? (
