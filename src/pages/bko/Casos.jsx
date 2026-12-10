@@ -71,7 +71,7 @@ function HistoricoCaso({ caso, onClose }) {
       .catch((e) => setErro(/casos_historico|schema cache|does not exist/i.test(e.message)
         ? 'O histórico ainda não foi ativado no banco: rode a migration_088.' : e.message))
   }, [caso])
-  const visiveis = (itens || []).filter((i) => i.campo !== 'data' && i.campo !== 'bko')
+  const visiveis = (itens || []).filter((i) => !['data', 'bko', 'pintura'].includes(i.campo))
   return (
     <Modal title={`Histórico · ${caso.cliente || caso.custcode}`} onClose={onClose} width={560}>
       <p className="mb-3 text-xs text-muted">CustCode {caso.custcode} · últimos 30 dias</p>
