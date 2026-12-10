@@ -393,9 +393,14 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
   // Fatura paga (10/12): devolve os dados do caso pra salvar em casos_pagos.
   let pago = null
   const sitPaga = normTexto(valores.situacao).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  if (tipo === 'fatura' && !sitPaga.includes('PROMESSA') && (sitPaga.includes('PAGA') || sitPaga.includes('PAGO'))) {
+  const ehPaga = tipo === 'fatura' && !sitPaga.includes('PROMESSA') && (sitPaga.includes('PAGA') || sitPaga.includes('PAGO'))
+  // Contestação contestada (10/12, migration_090) também fica salva.
+  const ehContestada = tipo === 'contestacao' && sitPaga.includes('CONTESTAD') && !sitPaga.includes('NAO CONTESTADA') && !sitPaga.includes('INCONTEST')
+  if (ehPaga || ehContestada) {
     const pegaA = (i) => (i >= 0 ? String(linhaAntes[i] ?? '').trim() : '')
     pago = {
+      tipo: ehPaga ? 'paga' : 'contestada',
+      protocolo: valores.protocolo !== undefined ? String(valores.protocolo) : pegaA(col.protocolo),
       situacao: String(valores.situacao),
       forma: sitPaga.includes('BOLETO') ? 'BOLETO' : sitPaga.includes('PIX') ? 'PIX' : '',
       cliente: pegaA(col.cliente), cnpj: pegaA(col.cnpj), telefone: pegaA(col.telefone),
@@ -477,7 +482,7 @@ Deno.serve(async (req) => {
           await admin.from('casos_pagos').upsert({
             custcode: custcodeAchado, ...pago, linha: r.linha, aba: cfg.aba_nome,
             user_id: user.id, bko_nome: perfil.name, atualizado_em: new Date().toISOString(),
-          }, { onConflict: 'custcode,vencimento' })
+          }, { onConflict: 'custcode,vencimento,tipo' })
         } catch { /* tabela ainda não criada */ }
       }
       // Anota o resultado da pintura no histórico (pra conferir a cor).

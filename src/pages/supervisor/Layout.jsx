@@ -13,7 +13,7 @@ const NAV_ITEMS = [
   { to: '/supervisor/reagendamentos', label: 'Reagendamentos', icon: CalendarClock, grupo: 'Produção da equipe' },
   { to: '/supervisor/vendas-desempenho', label: 'Vendas', icon: TrendingUp, grupo: 'Produção da equipe' },
   { to: '/supervisor/casos', label: 'Casos (planilha)', icon: Table2, grupo: 'Produção da equipe' },
-  { to: '/supervisor/faturas-pagas', label: 'Faturas pagas', icon: BadgeCheck, grupo: 'Produção da equipe' },
+  { to: '/supervisor/faturas-pagas', label: 'Pagas e contestadas', icon: BadgeCheck, grupo: 'Produção da equipe' },
   { to: '/supervisor/relatorio-comissao', label: 'Relatório e comissão', icon: BarChart3, grupo: 'Produção da equipe' },
   { to: '/supervisor/relatorio', label: 'Relatório da equipe', icon: ClipboardList, grupo: 'Resultados' },
   { to: '/supervisor/comissao', label: 'Comissão da equipe', icon: Percent, grupo: 'Resultados' },

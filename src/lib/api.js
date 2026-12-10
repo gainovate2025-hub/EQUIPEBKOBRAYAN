@@ -676,7 +676,7 @@ export async function fetchHistoricoCaso(custcode) {
 export async function fetchCasosPagos(mes = '') {
   let q = supabase
     .from('casos_pagos')
-    .select('id, custcode, vencimento, criado_em, atualizado_em, bko_nome, forma, situacao, cliente, cnpj, telefone, valor, linha')
+    .select('*')
     .order('atualizado_em', { ascending: false })
     .limit(5000)
   if (mes) {

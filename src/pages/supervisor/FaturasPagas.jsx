@@ -27,6 +27,8 @@ export default function FaturasPagas() {
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState('')
   const [bko, setBko] = useState('')
+  // Aba: faturas pagas ou contestadas (10/12, migration_090).
+  const [tipo, setTipo] = useState('paga')
 
   useEffect(() => {
     setCarregando(true)
@@ -37,9 +39,9 @@ export default function FaturasPagas() {
   const bkos = useMemo(() => [...new Set(itens.map((i) => i.bko_nome).filter(Boolean))].sort(), [itens])
   const visiveis = useMemo(() => {
     const b = normTexto(busca)
-    return itens.filter((i) => (!bko || i.bko_nome === bko) &&
+    return itens.filter((i) => (i.tipo || 'paga') === tipo && (!bko || i.bko_nome === bko) &&
       (!b || [i.custcode, i.cliente, i.cnpj, i.telefone].some((x) => normTexto(x).includes(b))))
-  }, [itens, busca, bko])
+  }, [itens, busca, bko, tipo])
   const total = visiveis.reduce((s, i) => s + numero(i.valor), 0)
   const porBko = useMemo(() => {
     const m = {}
@@ -48,24 +50,33 @@ export default function FaturasPagas() {
   }, [visiveis])
 
   function baixarCsv() {
-    const cab = ['Data', 'BKO', 'Forma', 'Cliente', 'CNPJ', 'CustCode', 'Telefone', 'Valor', 'Vencimento']
-    const linhas = visiveis.map((i) => [quando(i.atualizado_em), i.bko_nome, i.forma, i.cliente, i.cnpj, i.custcode, i.telefone, i.valor, i.vencimento])
+    const cab = ['Data', 'BKO', tipo === 'paga' ? 'Forma' : 'Protocolo', 'Cliente', 'CNPJ', 'CustCode', 'Telefone', 'Valor', 'Vencimento']
+    const linhas = visiveis.map((i) => [quando(i.atualizado_em), i.bko_nome, tipo === 'paga' ? i.forma : i.protocolo, i.cliente, i.cnpj, i.custcode, i.telefone, i.valor, i.vencimento])
     const csv = [cab, ...linhas].map((l) => l.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(';')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
-    a.download = `faturas-pagas-${mes || 'todas'}.csv`
+    a.download = `faturas-${tipo === 'paga' ? 'pagas' : 'contestadas'}-${mes || 'todas'}.csv`
     a.click()
   }
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink">Faturas pagas</h1>
-        <p className="text-sm text-muted">Casos que os BKOs marcaram como pagos (PIX ou boleto) na tela Casos.</p>
+        <h1 className="text-2xl font-bold text-ink">Faturas pagas e contestadas</h1>
+        <p className="text-sm text-muted">Tudo que os BKOs marcaram na tela Casos como pago (PIX ou boleto) ou como fatura contestada.</p>
+      </div>
+
+      <div className="flex gap-2">
+        {[['paga', 'Faturas pagas'], ['contestada', 'Faturas contestadas']].map(([v, r]) => (
+          <button key={v} type="button" onClick={() => setTipo(v)}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${tipo === v ? 'bg-brand-500 text-white' : 'border border-line bg-surface text-ink'}`}>
+            {r} ({itens.filter((i) => (i.tipo || 'paga') === v).length})
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-surface p-4"><p className="text-xs text-muted">Faturas pagas</p><p className="text-2xl font-bold text-emerald-600">{visiveis.length}</p></div>
+        <div className="rounded-xl border border-line bg-surface p-4"><p className="text-xs text-muted">{tipo === 'paga' ? 'Faturas pagas' : 'Faturas contestadas'}</p><p className="text-2xl font-bold text-emerald-600">{visiveis.length}</p></div>
         <div className="rounded-xl border border-line bg-surface p-4"><p className="text-xs text-muted">Valor somado</p><p className="text-2xl font-bold text-ink">{reais(total)}</p></div>
         <div className="col-span-2 rounded-xl border border-line bg-surface p-4 sm:col-span-1"><p className="text-xs text-muted">Por BKO</p>
           <p className="mt-1 text-sm text-ink">{porBko.length ? porBko.map(([n, q]) => `${n}: ${q}`).join(' · ') : '—'}</p></div>
@@ -99,19 +110,21 @@ export default function FaturasPagas() {
           <table className="w-full min-w-[900px] text-sm">
             <thead className="bg-paper text-left text-xs uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-3 py-2">Quando</th><th className="px-3 py-2">BKO</th><th className="px-3 py-2">Forma</th>
+                <th className="px-3 py-2">Quando</th><th className="px-3 py-2">BKO</th><th className="px-3 py-2">{tipo === 'paga' ? 'Forma' : 'Protocolo'}</th>
                 <th className="px-3 py-2">Cliente</th><th className="px-3 py-2">CustCode</th><th className="px-3 py-2">Telefone</th>
                 <th className="px-3 py-2">Valor</th><th className="px-3 py-2">Vencimento</th>
               </tr>
             </thead>
             <tbody>
               {carregando && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted"><Loader2 size={16} className="mr-2 inline animate-spin" />Carregando…</td></tr>}
-              {!carregando && !erro && !visiveis.length && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted">Nenhuma fatura paga nesse período.</td></tr>}
+              {!carregando && !erro && !visiveis.length && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted">Nada nesse período.</td></tr>}
               {!carregando && visiveis.map((i) => (
                 <tr key={i.id} className="border-t border-line">
                   <td className="whitespace-nowrap px-3 py-2 text-xs">{quando(i.atualizado_em)}</td>
                   <td className="px-3 py-2 font-semibold text-ink">{i.bko_nome || '—'}</td>
-                  <td className="px-3 py-2"><span className="rounded bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">{i.forma || 'PAGA'}</span></td>
+                  <td className="px-3 py-2">{tipo === 'paga'
+                    ? <span className="rounded bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">{i.forma || 'PAGA'}</span>
+                    : <span className="font-mono text-xs">{i.protocolo || '—'}</span>}</td>
                   <td className="px-3 py-2"><p className="font-semibold text-ink">{i.cliente || '—'}</p><p className="text-xs text-muted">{i.cnpj}</p></td>
                   <td className="px-3 py-2 font-mono text-xs">{i.custcode}</td>
                   <td className="px-3 py-2 text-xs">{i.telefone || '—'}</td>
