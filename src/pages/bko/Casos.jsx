@@ -235,8 +235,9 @@ export default function BkoCasos({ supervisor = false }) {
   function prazoDoCaso(l) {
     if (planilha !== 'fatura' || !l.bko) return null
     const p = pegos[normCust(l.custcode)]
-    if (!p || normTexto(p.bko_nome) !== normTexto(l.bko)) return { vencido: true }
-    const ate = mais3DiasUteis(new Date(p.pegou_em))
+    // Sem registro (já tinha BKO antes da regra): conta a partir de 10/12/2026.
+    const desde = p && normTexto(p.bko_nome) === normTexto(l.bko) ? new Date(p.pegou_em) : new Date('2026-12-10T23:59:00-03:00')
+    const ate = mais3DiasUteis(desde)
     return { vencido: Date.now() >= ate.getTime(), ate }
   }
 

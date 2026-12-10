@@ -315,6 +315,9 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
 
 // Grava um caso: acha a linha pelo CUSTCODE (coluna AB) — confere a linha que
 // o site mandou e, se mudou (alguém mexeu na planilha), procura de novo.
+// Casos que já tinham BKO antes da regra contam a partir de 10/12/2026 (fim do dia).
+const INICIO_PRAZO = '2026-12-10T23:59:00-03:00'
+
 // Soma 3 dias úteis (seg a sex, horário de SP; feriado não conta).
 function mais3DiasUteis(d) {
   const r = new Date(d.getTime())
@@ -376,13 +379,14 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko, extras = nu
     if (outro && tipo !== 'fatura') throw new Error(`Esse caso já está com ${atual}. Escolha outro.`)
     if (outro && extras?.admin) {
       const { data: pego } = await extras.admin.from('casos_pegos').select('bko_nome, pegou_em').eq('custcode', alvo).maybeSingle()
-      if (pego && normTexto(pego.bko_nome) === normTexto(atual)) {
-        const ate = mais3DiasUteis(new Date(pego.pegou_em))
+      {
+        // Sem registro (caso que já tinha BKO antes da regra): conta a partir de 10/12/2026.
+        const desde = pego && normTexto(pego.bko_nome) === normTexto(atual) ? new Date(pego.pegou_em) : new Date(INICIO_PRAZO)
+        const ate = mais3DiasUteis(desde)
         if (Date.now() < ate.getTime()) {
           throw new Error(`Esse caso está com ${atual} até ${ate.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Escolha outro.`)
         }
       }
-      // Sem registro (pegou antes de existir a regra) ou prazo vencido: pode pegar.
     }
     if (!atual || outro) por(col.bko, nomeBko)
     if (dados.length) await gravarVarios(token, spreadsheetId, dados)
