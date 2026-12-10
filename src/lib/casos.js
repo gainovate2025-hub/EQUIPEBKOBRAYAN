@@ -83,12 +83,13 @@ export function situacaoFatura(texto) {
   return 'outro'
 }
 
+// Resultado da contestação fica no RESUMO DO ATENDIMENTO (10/12):
+// "FATURA CONTESTADA", "FATURA NÃO CONTESTADA", "SEM FATURA"; vazio = pendente.
 export function situacaoContestacao(texto) {
-  const t = normTexto(texto)
-  // "CONTESTACAO" na ACAO = ainda falta contestar (Pendente).
+  const t = normTexto(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   if (!t || t === 'CONTESTACAO' || t === 'CONTESTAR') return ''
-  if (t.includes('INCONTEST')) return 'incontestavel'
-  if (t.includes('CONTESTADO')) return 'contestado'
+  if (t.includes('INCONTEST') || t.includes('NAO CONTESTADA')) return 'incontestavel'
+  if (t.includes('CONTESTAD')) return 'contestado'
   if (t.includes('SEM FATURA')) return 'sem_fatura'
   return 'outro'
 }
@@ -150,7 +151,10 @@ export function montarCasos(valores, filtro) {
       const acao = normTexto(texto)
       if (!['CONTESTACAO', 'CONTESTADO', 'INCONTESTAVEL', 'SEM FATURA'].includes(acao)) return
       if (!passaContestacao(r, indice)) return
-      contestacao.push({ ...base, situacaoTexto: texto, situacao: situacaoContestacao(texto) })
+      // O resultado fica no RESUMO; se a ACAO já tiver um resultado antigo, usa ele.
+      const resumo = pega(r, col.resumo)
+      const textoSit = resumo || (acao !== 'CONTESTACAO' ? texto : '')
+      contestacao.push({ ...base, situacaoTexto: textoSit, situacao: situacaoContestacao(textoSit) })
     }
   })
   return { fatura, contestacao }
