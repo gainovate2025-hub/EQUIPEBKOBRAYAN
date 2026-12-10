@@ -692,3 +692,11 @@ export async function fetchCasosPagos(mes = '') {
   }
   return data || []
 }
+
+// Quem pegou cada caso e quando (10/12/2026, migration_090). Se a tabela
+// ainda não existir, volta vazio (a tela funciona sem o prazo).
+export async function fetchCasosPegos() {
+  const { data, error } = await supabase.from('casos_pegos').select('custcode, bko_nome, pegou_em').limit(10000)
+  if (error) return []
+  return data || []
+}

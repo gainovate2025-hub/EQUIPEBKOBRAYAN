@@ -5,7 +5,7 @@ import Toast from '../../components/ui/Toast'
 import Modal from '../../components/ui/Modal'
 import { useAuth } from '../../lib/AuthContext'
 import { useToast } from '../../lib/useToast'
-import { fetchCasosConfig, salvarCasosConfig, lerCasosPlanilha, gravarCasoPlanilha, fetchHistoricoCaso, subirArquivoComprovante, registrarComprovanteFatura } from '../../lib/api'
+import { fetchCasosConfig, salvarCasosConfig, lerCasosPlanilha, gravarCasoPlanilha, fetchHistoricoCaso, subirArquivoComprovante, registrarComprovanteFatura, fetchCasosPegos } from '../../lib/api'
 import { montarCasos, normCust, normTexto } from '../../lib/casos'
 
 // Tela "Casos" (09/12/2026, migration_088). Arquivo CONTROLE DE FATURAS,
@@ -121,6 +121,19 @@ function SeletorSituacao({ linha, onChange, situacoes, desativado }) {
   )
 }
 
+// Prazo do "Pegar caso" na fatura: 3 dias úteis (seg a sex, horário de SP).
+function mais3DiasUteis(d) {
+  const r = new Date(d.getTime())
+  let falta = 3
+  while (falta > 0) {
+    r.setTime(r.getTime() + 24 * 3600 * 1000)
+    const dia = new Date(r.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })).getDay()
+    if (dia !== 0 && dia !== 6) falta--
+  }
+  return r
+}
+const dataCurta = (d) => d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
 // Comprovante direto do caso (10/12): sobe o arquivo e manda pra tela
 // "Comprovantes" (Faturas enviadas) com o CUSTCODE do caso, igual a enviar
 // por lá (conta na comissão do mesmo jeito).
@@ -216,6 +229,17 @@ export default function BkoCasos({ supervisor = false }) {
   const [mostrar, setMostrar] = useState(POR_PAGINA)
   const [historicoDe, setHistoricoDe] = useState(null)
 
+  // Quem pegou cada caso e quando (prazo de 3 dias úteis na fatura).
+  const [pegos, setPegos] = useState({})
+  // Dono do caso na fatura: prazo vencido (ou pegou antes da regra) = livre pra pegar.
+  function prazoDoCaso(l) {
+    if (planilha !== 'fatura' || !l.bko) return null
+    const p = pegos[normCust(l.custcode)]
+    if (!p || normTexto(p.bko_nome) !== normTexto(l.bko)) return { vencido: true }
+    const ate = mais3DiasUteis(new Date(p.pegou_em))
+    return { vencido: Date.now() >= ate.getTime(), ate }
+  }
+
   const carregar = useCallback(async () => {
     setCarregando(true)
     setErro('')
@@ -223,8 +247,9 @@ export default function BkoCasos({ supervisor = false }) {
       const c = await fetchCasosConfig()
       setConfig(c)
       if (!c.aba) throw new Error('O supervisor ainda não escolheu a aba.')
-      const { valores, filtro: regras } = await lerCasosPlanilha(c.aba)
+      const [{ valores, filtro: regras }, pegos] = await Promise.all([lerCasosPlanilha(c.aba), fetchCasosPegos()])
       setDados(montarCasos(valores, regras))
+      setPegos(Object.fromEntries(pegos.map((p) => [normCust(p.custcode), p])))
     } catch (e) {
       setErro(e.message || 'Falha ao carregar a planilha.')
     } finally {
@@ -268,6 +293,7 @@ export default function BkoCasos({ supervisor = false }) {
     try {
       const r = await gravarCasoPlanilha({ tipo, linha: l.linha, custcode: l.custcode, valores })
       trocar({ linha: r.linha, ...(r.data ? { dataHora: r.data, bko: r.bko } : {}), ...(valores.bko !== undefined || valores.pegar ? { bko: r.bko ?? valores.bko } : {}) })
+      if (valores.pegar) setPegos((p) => ({ ...p, [normCust(l.custcode)]: { custcode: l.custcode, bko_nome: r.bko, pegou_em: new Date().toISOString() } }))
       // A função diz se pintou a célula; se não pintou, avisa o porquê.
       // A função diz se pintou a célula; só avisa quando não pintou.
       if (valores.situacao !== undefined && !String(r.pintura || '').startsWith('ok')) {
@@ -477,9 +503,25 @@ export default function BkoCasos({ supervisor = false }) {
                           <Hand size={12} /> Pegar caso
                         </button>
                       ) : (
-                        <p className={`mb-1 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${normTexto(l.bko) === normTexto(meuNome) ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-black'}`}>
-                          {normTexto(l.bko) === normTexto(meuNome) ? 'Você está fazendo' : `Fazendo: ${l.bko}`}
-                        </p>
+                        <div className="mb-1">
+                          <p className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${normTexto(l.bko) === normTexto(meuNome) ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-black'}`}>
+                            {normTexto(l.bko) === normTexto(meuNome) ? 'Você está fazendo' : `Fazendo: ${l.bko}`}
+                          </p>
+                          {(() => {
+                            const pz = prazoDoCaso(l)
+                            if (!pz) return null
+                            if (!pz.vencido) return <p className="mt-0.5 whitespace-nowrap text-[11px] text-muted">até {dataCurta(pz.ate)}</p>
+                            if (normTexto(l.bko) === normTexto(meuNome)) return null
+                            return (
+                              <button type="button" disabled={gravando}
+                                onClick={() => gravar(l, { pegar: true }, { bko: normTexto(meuNome) })}
+                                className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-brand-500 px-2 py-1 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
+                                title="Passaram 3 dias úteis: outro BKO pode pegar">
+                                <Hand size={12} /> Pegar (prazo acabou)
+                              </button>
+                            )
+                          })()}
+                        </div>
                       )}
                       <CampoTexto
                         valor={l.bko || ''}

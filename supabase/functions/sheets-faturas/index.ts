@@ -315,7 +315,19 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
 
 // Grava um caso: acha a linha pelo CUSTCODE (coluna AB) — confere a linha que
 // o site mandou e, se mudou (alguém mexeu na planilha), procura de novo.
-async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
+// Soma 3 dias úteis (seg a sex, horário de SP; feriado não conta).
+function mais3DiasUteis(d) {
+  const r = new Date(d.getTime())
+  let falta = 3
+  while (falta > 0) {
+    r.setTime(r.getTime() + 24 * 3600 * 1000)
+    const dia = new Date(r.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })).getDay()
+    if (dia !== 0 && dia !== 6) falta--
+  }
+  return r
+}
+
+async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko, extras = null) {
   const { tipo, linha, custcode, valores = {} } = corpo
   if (tipo !== 'fatura' && tipo !== 'contestacao') throw new Error('Tipo de planilha inválido.')
   const alvo = normCust(custcode)
@@ -354,14 +366,30 @@ async function gravarCaso(token, spreadsheetId, aba, corpo, nomeBko) {
   let carimbo = null
   // "Pegar caso" (10/12): marca que esse BKO está fazendo. Confere na planilha
   // AGORA se outro BKO já pegou, pra dois não fazerem o mesmo caso.
+  // O caso fica com quem pegou por 3 dias úteis (casos_pegos, migration_090);
+  // depois disso outro BKO pode pegar.
   if (valores.pegar) {
     const atual = String(linhaAntes[col.bko] ?? '').trim()
-    if (atual && normTexto(atual) !== normTexto(nomeBko)) {
-      throw new Error(`Esse caso já está com ${atual}. Escolha outro.`)
+    const outro = atual && normTexto(atual) !== normTexto(nomeBko)
+    // Prazo de 3 dias úteis só na planilha de fatura (Brayan, 10/12); na
+    // contestação o caso continua com quem pegou.
+    if (outro && tipo !== 'fatura') throw new Error(`Esse caso já está com ${atual}. Escolha outro.`)
+    if (outro && extras?.admin) {
+      const { data: pego } = await extras.admin.from('casos_pegos').select('bko_nome, pegou_em').eq('custcode', alvo).maybeSingle()
+      if (pego && normTexto(pego.bko_nome) === normTexto(atual)) {
+        const ate = mais3DiasUteis(new Date(pego.pegou_em))
+        if (Date.now() < ate.getTime()) {
+          throw new Error(`Esse caso está com ${atual} até ${ate.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Escolha outro.`)
+        }
+      }
+      // Sem registro (pegou antes de existir a regra) ou prazo vencido: pode pegar.
     }
-    if (!atual) por(col.bko, nomeBko)
+    if (!atual || outro) por(col.bko, nomeBko)
     if (dados.length) await gravarVarios(token, spreadsheetId, dados)
-    return { linha: linhaCerta, bko: atual || nomeBko, mudancas, custcodeAchado: alvo, pintura: 'sem situação' }
+    if (extras?.admin && (!atual || outro)) {
+      await extras.admin.from('casos_pegos').upsert({ custcode: alvo, bko_nome: nomeBko, user_id: extras.userId, pegou_em: new Date().toISOString() })
+    }
+    return { linha: linhaCerta, bko: nomeBko, mudancas, custcodeAchado: alvo, pintura: 'sem situação' }
   }
   // Troca só do nome do BKO (10/12): grava o nome escolhido em BKO TRATANDO e mais nada.
   if (valores.bko !== undefined) {
@@ -473,7 +501,7 @@ Deno.serve(async (req) => {
         const filtro = await lerFiltroView(token, idCasos, cfg.aba_nome, cfg.filtro_nome)
         return resposta({ filtro })
       }
-      const r = await gravarCaso(token, idCasos, cfg.aba_nome, corpo, normTexto(perfil.name))
+      const r = await gravarCaso(token, idCasos, cfg.aba_nome, corpo, normTexto(perfil.name), { admin, userId: user.id })
       // Histórico de 30 dias (se a tabela não existir ainda, não trava a gravação).
       const { mudancas, custcodeAchado, pago, ...resto } = r
       // Fatura paga: salva pra sempre (migration_089). Não trava se a tabela não existir.
