@@ -101,6 +101,18 @@ export function montarCasos(valores, filtro) {
   const ini = filtro?.range?.startRowIndex ?? 0 // linha do cabeçalho do filtro (0 = linha 1)
   const fim = filtro?.range?.endRowIndex ?? Infinity
   const pega = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '')
+  // Filtro normal da aba (10/12): além da ACAO, ele esconde linhas pelas
+  // colunas S, PROTOCOLO e OBS. O site segue essas outras colunas também;
+  // a ACAO continua pela lista abaixo (pra marcadas pelo site não sumirem).
+  const fc = filtro?.contestacao
+  const regrasC = (fc?.regras || []).filter((regra) => regra.coluna !== col.acao)
+  const passaContestacao = (r, indice) => {
+    if (!fc) return true
+    const i0 = fc.range?.startRowIndex ?? 0
+    const i1 = fc.range?.endRowIndex ?? Infinity
+    if (!(indice > i0 && indice < i1)) return false
+    try { return regrasC.every((regra) => passaNaRegra(regra, r[regra.coluna])) } catch { return true }
+  }
 
   const fatura = []
   const contestacao = []
@@ -133,6 +145,7 @@ export function montarCasos(valores, filtro) {
       // não sumirem da lista depois de marcadas.
       const acao = normTexto(texto)
       if (!['CONTESTACAO', 'CONTESTADO', 'INCONTESTAVEL', 'SEM FATURA'].includes(acao)) return
+      if (!passaContestacao(r, indice)) return
       contestacao.push({ ...base, situacaoTexto: texto, situacao: situacaoContestacao(texto) })
     }
   })
