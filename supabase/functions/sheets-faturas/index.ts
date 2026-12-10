@@ -268,7 +268,16 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
     } }] }),
   })
   if (!resp.ok) return `Sheets API ${resp.status}: ${(await resp.text()).slice(0, 300)}`
-  return `ok (aba ${folha.properties.sheetId}, linha ${linha}, coluna ${letraColuna(coluna)})`
+  // Confere o que ficou na célula (v5, 10/12).
+  let ficou = ''
+  try {
+    const intervalo = encodeURIComponent(`'${folha.properties.title}'!${letraColuna(coluna)}${linha}`)
+    const campos = encodeURIComponent('sheets(data(rowData(values(userEnteredFormat(backgroundColor,backgroundColorStyle),effectiveFormat(backgroundColor)))))')
+    const r2 = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?ranges=${intervalo}&fields=${campos}`,
+      { headers: { Authorization: `Bearer ${token}` } })
+    ficou = JSON.stringify((await r2.json())?.sheets?.[0]?.data?.[0]?.rowData?.[0]?.values?.[0] || {}).slice(0, 400)
+  } catch (e) { ficou = 'erro lendo: ' + e.message }
+  return `ok v5 (linha ${linha}, coluna ${letraColuna(coluna)}) ficou: ${ficou}`
 }
 
 // Grava um caso: acha a linha pelo CUSTCODE (coluna AB) — confere a linha que
