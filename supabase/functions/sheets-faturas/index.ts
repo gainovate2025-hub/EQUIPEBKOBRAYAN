@@ -256,28 +256,44 @@ async function pintarCelula(token, spreadsheetId, aba, linha, coluna, cor) {
   const folhas = (await meta.json()).sheets || []
   const folha = folhas.find((s) => normTexto(s.properties.title) === normTexto(aba))
   if (!folha) return `não achei a aba ${aba} (tem: ${folhas.map((s) => s.properties.title).join(', ')})`
-  const resp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ requests: [{ repeatCell: {
-      range: { sheetId: folha.properties.sheetId, startRowIndex: linha - 1, endRowIndex: linha, startColumnIndex: coluna, endColumnIndex: coluna + 1 },
-      // backgroundColorStyle também: célula pintada à mão com "cor do tema"
-      // guarda a cor aí, e ela ganha da backgroundColor (por isso não pintava).
-      cell: { userEnteredFormat: { backgroundColor: cor, backgroundColorStyle: { rgbColor: cor } } },
-      fields: 'userEnteredFormat.backgroundColor,userEnteredFormat.backgroundColorStyle',
-    } }] }),
-  })
-  if (!resp.ok) return `Sheets API ${resp.status}: ${(await resp.text()).slice(0, 300)}`
-  // Confere o que ficou na célula (v5, 10/12).
-  let ficou = ''
-  try {
+  const range = { sheetId: folha.properties.sheetId, startRowIndex: linha - 1, endRowIndex: linha, startColumnIndex: coluna, endColumnIndex: coluna + 1 }
+  const enviar = async (req) => {
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: [req] }),
+    })
+    return r.ok ? '' : `Sheets API ${r.status}: ${(await r.text()).slice(0, 300)}`
+  }
+  // Lê a cor que ficou na célula (pra conferir).
+  const lerCor = async () => {
     const intervalo = encodeURIComponent(`'${folha.properties.title}'!${letraColuna(coluna)}${linha}`)
-    const campos = encodeURIComponent('sheets(data(rowData(values(userEnteredFormat(backgroundColor,backgroundColorStyle),effectiveFormat(backgroundColor)))))')
+    const campos = encodeURIComponent('sheets(data(rowData(values(userEnteredFormat(backgroundColor,backgroundColorStyle)))))')
     const r2 = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?ranges=${intervalo}&fields=${campos}`,
       { headers: { Authorization: `Bearer ${token}` } })
-    ficou = JSON.stringify((await r2.json())?.sheets?.[0]?.data?.[0]?.rowData?.[0]?.values?.[0] || {}).slice(0, 400)
-  } catch (e) { ficou = 'erro lendo: ' + e.message }
-  return `ok v5 (linha ${linha}, coluna ${letraColuna(coluna)}) ficou: ${ficou}`
+    const f = (await r2.json())?.sheets?.[0]?.data?.[0]?.rowData?.[0]?.values?.[0]?.userEnteredFormat || {}
+    return f.backgroundColorStyle?.rgbColor || (f.backgroundColorStyle?.themeColor ? { tema: f.backgroundColorStyle.themeColor } : f.backgroundColor || {})
+  }
+  const igual = (a) => a && a.red !== undefined && Math.abs((a.red ?? 0) - cor.red) < 0.02 && Math.abs((a.green ?? 0) - cor.green) < 0.02 && Math.abs((a.blue ?? 0) - cor.blue) < 0.02
+  // 1º jeito: repeatCell com as duas cores (a normal e a "do tema").
+  let erro = await enviar({ repeatCell: {
+    range,
+    cell: { userEnteredFormat: { backgroundColorStyle: { rgbColor: cor } } },
+    fields: 'userEnteredFormat.backgroundColorStyle',
+  } })
+  if (erro) return erro
+  let ficou = await lerCor()
+  if (igual(ficou)) return `ok v6 (linha ${linha}, coluna ${letraColuna(coluna)})`
+  // 2º jeito: updateCells só nessa célula.
+  erro = await enviar({ updateCells: {
+    range,
+    rows: [{ values: [{ userEnteredFormat: { backgroundColorStyle: { rgbColor: cor }, backgroundColor: cor } }] }],
+    fields: 'userEnteredFormat.backgroundColorStyle,userEnteredFormat.backgroundColor',
+  } })
+  if (erro) return erro
+  const ficou2 = await lerCor()
+  if (igual(ficou2)) return `ok v6 jeito2 (linha ${linha}, coluna ${letraColuna(coluna)})`
+  return `não pegou v6: pedi ${JSON.stringify(cor)}, ficou ${JSON.stringify(ficou)} / ${JSON.stringify(ficou2)}`
 }
 
 // Grava um caso: acha a linha pelo CUSTCODE (coluna AB) — confere a linha que
